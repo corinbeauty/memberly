@@ -7,7 +7,2352 @@
     
     <!-- LINE與社群分享預覽設定 (OG Tags) -->
     <meta property="og:title" content="美業會員系統">
+    <meta property="og:description" content="專業的儲值金與會員管理系統"><!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>美業管理系統</title>
+    
+    <!-- LINE與社群分享預覽設定 (OG Tags) -->
+    <meta property="og:title" content="美業會員系統">
     <meta property="og:description" content="專業的儲值金與會員管理系統">
+    <meta property="og:type" content="website">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <!-- SheetJS (XLSX) for Excel Import -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <!-- QRCode.js for One-Time QR Generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <style>
+        /* 防止畫布在手機上簽名時被滑動 */
+        canvas { touch-action: none; }
+        .hide-scroll::-webkit-scrollbar { display: none; }
+        .hide-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+        .highlight-flash { animation: flashHighlight 1.5s ease-out; }
+        @keyframes flashHighlight {
+            0% { box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.5); border-color: #f59e0b; }
+            100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+        }
+    </style>
+</head>
+<body class="bg-stone-50 font-sans text-stone-800 antialiased selection:bg-pink-200 selection:text-pink-900 overflow-x-hidden flex flex-col min-h-screen">
+
+    <!-- Loading Screen -->
+    <div id="loadingScreen" class="fixed inset-0 bg-pink-50 flex items-center justify-center z-[100] transition-opacity duration-300">
+        <div class="text-center" id="loadingContent">
+            <i class="ph ph-spinner-gap animate-spin text-4xl text-pink-600 mb-2"></i>
+            <p class="text-stone-500 font-medium tracking-widest">系統初始化中...</p>
+        </div>
+    </div>
+
+    <!-- Client Remote QR Sign View -->
+    <div id="viewClientSign" class="hidden min-h-screen bg-stone-100 p-4 flex-col items-center justify-center z-[90]">
+        <div class="bg-white rounded-2xl w-full max-w-md shadow-xl overflow-hidden border border-pink-100 my-auto">
+            <div class="bg-gradient-to-r from-pink-600 to-purple-600 p-5 text-white text-center">
+                <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center mx-auto mb-2 backdrop-blur-sm">
+                    <i class="ph ph-sparkle text-3xl"></i>
+                </div>
+                <h2 class="text-xl font-bold tracking-wide">結帳明細確認與簽署</h2>
+                <p class="text-xs text-pink-100 mt-1">請確認以下服務與儲值細項無誤後於下方簽名</p>
+            </div>
+            
+            <div id="clientSignBody" class="p-5 space-y-4">
+                <div class="bg-stone-50 p-4 rounded-xl border border-stone-200 space-y-2.5 text-sm">
+                    <div class="flex justify-between border-b border-stone-200 pb-2">
+                        <span class="text-stone-500">會員姓名</span>
+                        <span id="csMemberName" class="font-bold text-stone-800">-</span>
+                    </div>
+                    <div class="flex justify-between border-b border-stone-200 pb-2">
+                        <span class="text-stone-500">服務與結帳項目</span>
+                        <span id="csItems" class="font-bold text-pink-700 text-right max-w-[200px] break-words">-</span>
+                    </div>
+                    <div class="flex justify-between border-b border-stone-200 pb-2">
+                        <span class="text-stone-500">本次消費金額</span>
+                        <span id="csConsume" class="font-bold text-rose-600">$0</span>
+                    </div>
+                    <div id="csDepositRow" class="flex justify-between border-b border-stone-200 pb-2 hidden">
+                        <span class="text-stone-500">本次儲值 / 贈送</span>
+                        <span id="csDeposit" class="font-bold text-emerald-600">$0</span>
+                    </div>
+                    <div class="flex justify-between border-b border-stone-200 pb-2">
+                        <span class="text-stone-500">結帳方式與明細</span>
+                        <span id="csPaymentMethod" class="font-bold text-stone-800 text-right">-</span>
+                    </div>
+                    <div class="flex justify-between border-b border-stone-200 pb-2">
+                        <span class="text-stone-500">滿額點數細項</span>
+                        <span id="csPointsDetail" class="font-bold text-amber-600 text-right">-</span>
+                    </div>
+                    <div class="flex justify-between pt-1">
+                        <span class="text-stone-800 font-bold">結帳後總儲值餘額</span>
+                        <span id="csFinalBalance" class="font-black text-lg text-stone-900">$0</span>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold text-stone-700 mb-2 flex items-center justify-between">
+                        <span><i class="ph ph-pen-nib text-pink-600"></i> 顧客電子簽名確認 <span class="text-red-500">*</span></span>
+                        <button id="btnClearClientSign" class="text-xs text-stone-500 bg-stone-100 hover:bg-stone-200 px-2.5 py-1 rounded-lg font-medium transition">清除重簽</button>
+                    </label>
+                    <div class="border-2 border-dashed border-pink-300 rounded-xl overflow-hidden bg-pink-50/30 relative w-full touch-none">
+                        <canvas id="clientSignaturePad" height="220" class="w-full bg-white cursor-crosshair"></canvas>
+                        <div class="absolute top-2 right-2 text-xs text-pink-300 pointer-events-none font-bold tracking-widest">SIGN HERE</div>
+                    </div>
+                </div>
+
+                <div id="errClientSign" class="hidden p-3 bg-red-50 text-red-600 text-sm rounded-lg flex items-center gap-2"></div>
+
+                <button id="btnSubmitClientSign" class="w-full py-3.5 bg-pink-600 hover:bg-pink-700 text-white rounded-xl font-bold text-base shadow-md shadow-pink-200 transition flex items-center justify-center gap-2">
+                    <i class="ph ph-check-circle text-xl"></i> 確認無誤並送出簽名
+                </button>
+            </div>
+
+            <div id="clientSignStatus" class="hidden p-8 text-center space-y-4">
+                <div id="csStatusIcon" class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
+                    <i class="ph ph-check-circle text-4xl"></i>
+                </div>
+                <h3 id="csStatusTitle" class="text-xl font-bold text-stone-800">簽名已成功送出</h3>
+                <p id="csStatusDesc" class="text-sm text-stone-500">感謝您的確認！此一次性頁面已完成作業，您現在可以關閉此視窗。</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Application Container -->
+    <div id="appContent" class="hidden flex-col flex-grow">
+        
+        <!-- Header (前端不顯示店別名稱) -->
+        <header class="bg-white shadow-sm border-b border-pink-100 sticky top-0 z-[40] shrink-0">
+            <div class="max-w-4xl mx-auto px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between transition-all">
+                <div class="flex items-center justify-between w-full sm:w-auto">
+                    <div class="flex items-center gap-2">
+                        <button id="btnBack" class="hidden p-2 -ml-2 text-stone-500 hover:text-pink-600 rounded-full hover:bg-pink-50 transition">
+                            <i class="ph ph-caret-left text-2xl"></i>
+                        </button>
+                        <div class="w-8 h-8 bg-pink-600 rounded-lg flex items-center justify-center text-white shadow-sm">
+                            <i class="ph ph-sparkle text-xl"></i>
+                        </div>
+                        <h1 class="text-lg sm:text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-pink-600 to-purple-600 truncate max-w-[150px] sm:max-w-none">
+                            美業管理系統
+                        </h1>
+                    </div>
+                    
+                    <div class="flex items-center">
+                        <button id="btnToggleTopMenuDesktop" class="hidden sm:block p-1.5 ml-3 text-stone-400 hover:text-pink-600 rounded-lg bg-stone-50 hover:bg-pink-50 transition border border-stone-200" title="收合/展開選單">
+                            <i id="iconToggleTopMenuDesktop" class="ph ph-arrows-in-line-horizontal text-xl"></i>
+                        </button>
+                        <button id="btnToggleTopMenu" class="sm:hidden p-2 text-stone-400 hover:text-pink-600 rounded-lg bg-stone-50 hover:bg-pink-50 transition border border-stone-200 ml-2" title="展開選單">
+                            <i id="iconToggleTopMenu" class="ph ph-list text-xl"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <div id="topActionMenu" class="hidden sm:flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 mt-4 sm:mt-0 w-full sm:w-auto transition-all">
+                    <button id="btnOpenImportExcel" class="hidden items-center justify-center gap-1 bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 px-3 py-2 rounded-lg text-sm font-semibold transition shadow-sm">
+                        <i class="ph ph-file-xls text-lg"></i>
+                        <span>Excel匯入</span>
+                    </button>
+
+                    <button id="btnOpenOperatorsView" class="hidden items-center justify-center gap-1 bg-amber-100 text-amber-800 border border-amber-200 hover:bg-amber-200 px-3 py-2 rounded-lg text-sm font-semibold transition shadow-sm">
+                        <i class="ph ph-users-three text-lg"></i>
+                        <span>群組帳號管理</span>
+                    </button>
+
+                    <button id="btnOpenReport" class="hidden items-center justify-center gap-1 bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 px-3 py-2 rounded-lg text-sm font-medium transition shadow-sm">
+                        <i class="ph ph-chart-bar text-lg"></i>
+                        <span>業績與店務</span>
+                    </button>
+
+                    <button id="btnOpenConsultationView" class="flex items-center justify-center gap-1 bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 px-3 py-2 rounded-lg text-sm font-medium transition shadow-sm">
+                        <i class="ph ph-clipboard-text text-lg"></i>
+                        <span>顧客諮詢表</span>
+                    </button>
+                    
+                    <div id="authStatusArea" class="flex items-center justify-center gap-2"></div>
+                    
+                    <button id="btnAddMemberView" class="hidden items-center justify-center gap-1 bg-pink-600 hover:bg-pink-700 text-white px-3 py-2 rounded-lg text-sm font-medium transition shadow-sm">
+                        <i class="ph ph-user-plus text-lg"></i>
+                        <span>新增會員</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="max-w-4xl mx-auto p-4 sm:p-6 relative flex-grow w-full">
+            
+            <!-- VIEW 1: MEMBER LIST -->
+            <div id="viewList" class="hidden space-y-4">
+                <div class="relative">
+                    <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xl text-stone-400"></i>
+                    <input 
+                        type="text" 
+                        id="searchInput"
+                        placeholder="搜尋會員 姓名、電話 或 生日(例:0101)..." 
+                        class="w-full pl-10 pr-4 py-3 rounded-xl border border-stone-200 bg-white shadow-sm focus:ring-2 focus:ring-pink-500 focus:border-pink-500 outline-none transition"
+                    />
+                </div>
+                
+                <div id="noticeNotLoggedIn" class="bg-amber-50 text-amber-700 border border-amber-200 p-3 rounded-xl text-sm flex items-center gap-2">
+                    <i class="ph ph-info text-lg"></i> 目前為「檢視模式」。若需新增會員或結帳儲值，請先登入。
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-stone-100 overflow-hidden min-h-[300px]">
+                    <ul id="memberList" class="divide-y divide-stone-100"></ul>
+                    <div id="emptyListState" class="hidden p-10 text-center text-stone-500 flex flex-col items-center justify-center min-h-[300px]"></div>
+                </div>
+            </div>
+
+            <!-- VIEW 2: MEMBER DETAILS -->
+            <div id="viewDetail" class="hidden space-y-6">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-stone-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div class="flex items-center gap-4 w-full sm:w-auto">
+                        <div id="detailAvatar" class="shrink-0 w-16 h-16 bg-gradient-to-br from-pink-500 to-purple-500 rounded-full flex items-center justify-center text-white font-bold text-2xl shadow-md">-</div>
+                        <div class="min-w-0 flex-1">
+                            <h2 id="detailName" class="text-2xl font-bold text-stone-800 truncate">姓名</h2>
+                            <div class="text-stone-500 font-mono text-sm sm:text-base flex flex-wrap items-center gap-2 mt-1">
+                                <span id="detailPhone">電話</span>
+                                <span class="text-stone-300">|</span>
+                                <span id="detailBirthday" class="flex items-center gap-1"><i class="ph ph-cake"></i> 生日</span>
+                                <span class="text-stone-300">|</span>
+                                <span id="detailArea" class="flex items-center gap-1"><i class="ph ph-map-pin"></i> 居住地</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-2 w-full sm:w-auto justify-end auth-required hidden">
+                        <button id="btnOpenTransaction" class="px-4 py-2 bg-stone-800 text-white rounded-lg text-sm font-medium hover:bg-stone-900 shadow-sm flex items-center gap-1">
+                            <i class="ph ph-currency-dollar text-lg"></i> 結帳與儲值
+                        </button>
+                        <button id="btnOpenAdjust" class="px-4 py-2 bg-white border border-stone-200 text-stone-700 rounded-lg text-sm font-medium hover:bg-stone-50 shadow-sm flex items-center gap-1">
+                            <i class="ph ph-shield-warning text-lg"></i> 系統調整
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                    <div class="bg-gradient-to-br from-pink-50 to-pink-100 p-5 rounded-2xl border border-pink-200 shadow-sm relative overflow-hidden">
+                        <div class="text-pink-600 text-sm font-medium mb-1">本金餘額</div>
+                        <div id="valBalance" class="text-3xl font-bold text-stone-800 relative z-10">$0</div>
+                        <i class="ph ph-coin absolute -bottom-4 -right-2 text-6xl text-pink-600/10 z-0"></i>
+                    </div>
+                    <div class="bg-gradient-to-br from-purple-50 to-purple-100 p-5 rounded-2xl border border-purple-200 shadow-sm relative overflow-hidden">
+                        <div class="text-purple-600 text-sm font-medium mb-1">贈送金餘額</div>
+                        <div id="valBonus" class="text-3xl font-bold text-stone-800 relative z-10">$0</div>
+                        <i class="ph ph-gift absolute -bottom-4 -right-2 text-6xl text-purple-600/10 z-0"></i>
+                    </div>
+                    <div class="bg-gradient-to-br from-amber-50 to-amber-100 p-5 rounded-2xl border border-amber-200 shadow-sm flex justify-between items-end relative overflow-hidden">
+                        <div class="relative z-10">
+                            <div class="text-amber-600 text-sm font-medium mb-1">滿額點數</div>
+                            <div class="text-3xl font-bold text-stone-800"><span id="valPoints">0</span> <span class="text-lg font-normal text-stone-500">點</span></div>
+                        </div>
+                        <button id="btnConvertPoints" class="auth-required hidden text-xs bg-amber-500 text-white px-2 py-1 rounded hover:bg-amber-600 shadow-sm font-medium mb-1 animate-pulse relative z-10">立即兌換</button>
+                        <i class="ph ph-star absolute -bottom-4 -right-2 text-6xl text-amber-600/10 z-0"></i>
+                    </div>
+                    <div class="bg-gradient-to-br from-cyan-50 to-cyan-100 p-5 rounded-2xl border border-cyan-200 shadow-sm relative overflow-hidden">
+                        <div class="text-cyan-600 text-sm font-medium mb-1">暗沉拜拜剩餘</div>
+                        <div class="text-3xl font-bold text-stone-800 relative z-10"><span id="valBrightening">0</span> <span class="text-lg font-normal text-stone-500">堂</span></div>
+                        <i class="ph ph-magic-wand absolute -bottom-4 -right-2 text-6xl text-cyan-600/10 z-0"></i>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-purple-100 overflow-hidden">
+                    <div class="p-4 sm:p-5 border-b border-purple-100 flex items-center gap-2 bg-purple-50/50">
+                        <i class="ph ph-clipboard-text text-xl text-purple-600"></i>
+                        <h3 class="font-bold text-stone-800 text-lg">顧客諮詢表紀錄 (自動建檔)</h3>
+                    </div>
+                    <div id="memberConsultationList" class="p-4 sm:p-5 text-sm divide-y divide-stone-100"></div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-stone-100 overflow-hidden">
+                    <div class="p-4 sm:p-5 border-b border-stone-100 flex items-center gap-2 bg-stone-50/50">
+                        <i class="ph ph-clock-counter-clockwise text-xl text-stone-500"></i>
+                        <h3 class="font-bold text-stone-800 text-lg">歷史結帳與儲值紀錄</h3>
+                    </div>
+                    <div class="overflow-x-auto hide-scroll">
+                        <table class="w-full text-left border-collapse min-w-[850px]">
+                            <thead>
+                                <tr class="bg-stone-50 text-stone-500 text-xs uppercase tracking-wider">
+                                    <th class="p-4 font-medium border-b border-stone-100">時間</th>
+                                    <th class="p-4 font-medium border-b border-stone-100">操作員</th>
+                                    <th class="p-4 font-medium border-b border-stone-100 text-rose-600">消費總額</th>
+                                    <th class="p-4 font-medium border-b border-stone-100 text-emerald-600">儲值本金</th>
+                                    <th class="p-4 font-medium border-b border-stone-100 text-emerald-600">贈送金</th>
+                                    <th class="p-4 font-medium border-b border-stone-100">最終餘額</th>
+                                    <th class="p-4 font-medium border-b border-stone-100">確認簽名 / 備註</th>
+                                </tr>
+                            </thead>
+                            <tbody id="transactionList" class="divide-y divide-stone-100 text-sm"></tbody>
+                        </table>
+                        <div id="emptyTxState" class="hidden p-8 text-center text-stone-400">尚無交易紀錄</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 3: CONSULTATION FORM -->
+            <div id="viewConsultation" class="space-y-6 block">
+                <div class="bg-white p-4 sm:p-8 rounded-2xl shadow-sm border border-stone-100">
+                    <div class="border-b border-stone-100 pb-4 mb-6 text-center">
+                        <h2 class="text-2xl font-bold text-stone-800 mb-2">顧客諮詢登記表</h2>
+                        <p class="text-sm text-stone-500">為了提供您最安全、專業的服務，請詳細填寫以下資訊</p>
+                    </div>
+
+                    <div class="space-y-8">
+                        <div id="errConsult" class="hidden p-3 bg-red-50 text-red-600 text-sm rounded-lg flex items-center gap-2"></div>
+                        <div id="successConsult" class="hidden p-3 bg-emerald-50 text-emerald-600 text-sm rounded-lg flex items-center gap-2">
+                            <i class="ph ph-check-circle text-lg"></i> 諮詢表單已成功送出！
+                        </div>
+
+                        <section id="sectionPersonalInfo">
+                            <h3 class="text-lg font-bold text-pink-700 mb-4 flex items-center gap-2"><i class="ph ph-user-list"></i> 1. 基本個資</h3>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 bg-stone-50 p-4 sm:p-5 rounded-xl border border-stone-100">
+                                <div>
+                                    <label class="block text-sm font-medium text-stone-700 mb-1">姓名 <span class="text-red-500">*</span></label>
+                                    <input type="text" id="consultName" class="w-full p-3 border border-stone-200 rounded-xl focus:ring-2 focus:ring-pink-500 outline-none transition bg-white" placeholder="您的真實姓名" />
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-stone-700 mb-1">手機 (需為09開頭) <span class="text-red-500">*</span></label>
+                                    <input type="tel" id="consultPhone" class="w-full p-3 border border-stone-200 rounded-xl focus:ring-2 focus:ring-pink-500 outline-none transition bg-white font-mono" placeholder="0912345678" maxlength="10" />
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-stone-700 mb-2">性別 <span class="text-red-500">*</span></label>
+                                    <div class="flex items-center gap-4 h-12">
+                                        <label class="flex items-center gap-2 cursor-pointer">
+                                            <input type="radio" name="consultGender" value="女" class="w-4 h-4 text-pink-600 focus:ring-pink-500" checked><span>女</span>
+                                        </label>
+                                        <label class="flex items-center gap-2 cursor-pointer">
+                                            <input type="radio" name="consultGender" value="男" class="w-4 h-4 text-pink-600 focus:ring-pink-500"><span>男</span>
+                                        </label>
+                                        <label class="flex items-center gap-2 cursor-pointer">
+                                            <input type="radio" name="consultGender" value="其他" class="w-4 h-4 text-pink-600 focus:ring-pink-500"><span>其他</span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-stone-700 mb-1">生日 (西元) <span class="text-red-500">*</span></label>
+                                    <div class="flex gap-2">
+                                        <select id="consultYear" class="flex-1 p-3 border border-stone-200 rounded-xl focus:ring-2 focus:ring-pink-500 outline-none transition bg-white appearance-none text-center"><option value="">年份</option></select>
+                                        <select id="consultMonth" class="flex-1 p-3 border border-stone-200 rounded-xl focus:ring-2 focus:ring-pink-500 outline-none transition bg-white appearance-none text-center"><option value="">月份</option></select>
+                                        <select id="consultDay" class="flex-1 p-3 border border-stone-200 rounded-xl focus:ring-2 focus:ring-pink-500 outline-none transition bg-white appearance-none text-center"><option value="">日期</option></select>
+                                    </div>
+                                </div>
+
+                                <div class="col-span-1 sm:col-span-2 bg-gradient-to-r from-amber-50 to-orange-50 p-4 rounded-xl border-2 border-amber-300 shadow-sm transition-all">
+                                    <div class="flex items-center justify-between mb-1.5">
+                                        <label class="block text-sm font-bold text-amber-900 flex items-center gap-1">
+                                            <i class="ph ph-user-plus text-amber-600 text-lg"></i><span>推薦人電話</span>
+                                        </label>
+                                        <span id="referrerCheckResult" class="text-xs font-bold px-2 py-0.5 rounded transition"></span>
+                                    </div>
+                                    <input type="tel" id="consultReferrerPhone" class="w-full p-3 border border-amber-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none transition bg-white font-mono text-amber-950 font-medium placeholder-amber-300" placeholder="0912345678" maxlength="10" />
+                                    <p class="text-xs text-amber-700 mt-1.5 font-medium flex items-center gap-1"><i class="ph ph-info text-amber-600"></i> 若無可跳過</p>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section id="sectionAreas">
+                            <h3 class="text-lg font-bold text-pink-700 mb-4 flex items-center gap-2"><i class="ph ph-sparkle"></i> 2. 除毛部位 (可多選) <span class="text-red-500">*</span></h3>
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-stone-50 p-4 sm:p-5 rounded-xl border border-stone-100">
+                                <label class="flex items-center gap-2 cursor-pointer p-2 hover:bg-pink-50 rounded-lg transition"><input type="checkbox" name="consultArea" value="腋下" class="w-4 h-4 text-pink-600 rounded focus:ring-pink-500"><span>腋下</span></label>
+                                <label class="flex items-center gap-2 cursor-pointer p-2 hover:bg-pink-50 rounded-lg transition"><input type="checkbox" name="consultArea" value="手臂(全/半)" class="w-4 h-4 text-pink-600 rounded focus:ring-pink-500"><span>手臂(全/半)</span></label>
+                                <label class="flex items-center gap-2 cursor-pointer p-2 hover:bg-pink-50 rounded-lg transition"><input type="checkbox" name="consultArea" value="小腿" class="w-4 h-4 text-pink-600 rounded focus:ring-pink-500"><span>小腿</span></label>
+                                <label class="flex items-center gap-2 cursor-pointer p-2 hover:bg-pink-50 rounded-lg transition"><input type="checkbox" name="consultArea" value="大腿" class="w-4 h-4 text-pink-600 rounded focus:ring-pink-500"><span>大腿</span></label>
+                                <label class="flex items-center gap-2 cursor-pointer p-2 hover:bg-pink-50 rounded-lg transition"><input type="checkbox" name="consultArea" value="VIO私密處" class="w-4 h-4 text-pink-600 rounded focus:ring-pink-500"><span>VIO私密處</span></label>
+                                <label class="flex items-center gap-2 cursor-pointer p-2 hover:bg-pink-50 rounded-lg transition"><input type="checkbox" name="consultArea" value="臉部" class="w-4 h-4 text-pink-600 rounded focus:ring-pink-500"><span>臉部</span></label>
+                                <label class="flex items-center gap-2 cursor-pointer p-2 hover:bg-pink-50 rounded-lg transition"><input type="checkbox" name="consultArea" value="背部" class="w-4 h-4 text-pink-600 rounded focus:ring-pink-500"><span>背部</span></label>
+                                <label class="flex items-center gap-2 cursor-pointer p-2 hover:bg-pink-50 rounded-lg transition"><input type="checkbox" name="consultArea" value="其他" class="w-4 h-4 text-pink-600 rounded focus:ring-pink-500"><span>其他</span></label>
+                            </div>
+                        </section>
+
+                        <section id="sectionPrecautions">
+                            <h3 class="text-lg font-bold text-pink-700 mb-4 flex items-center gap-2"><i class="ph ph-warning-circle"></i> 3. 服務聲明與注意事項 <span class="text-red-500">*</span></h3>
+                            <div class="bg-amber-50/50 p-4 sm:p-5 rounded-xl border border-amber-100 space-y-3">
+                                <label class="flex items-start gap-3 cursor-pointer group"><input type="checkbox" name="consultPrecautions" value="刮除毛髮" class="w-5 h-5 text-amber-600 rounded mt-0.5 focus:ring-amber-500"><span class="text-sm text-amber-800 leading-relaxed">除毛前請先刮除毛髮。</span></label>
+                                <label class="flex items-start gap-3 cursor-pointer group"><input type="checkbox" name="consultPrecautions" value="避免刺激" class="w-5 h-5 text-amber-600 rounded mt-0.5 focus:ring-amber-500"><span class="text-sm text-amber-800 leading-relaxed">避免使用刺激方式(熱蠟/除毛膏)除毛。</span></label>
+                                <label class="flex items-start gap-3 cursor-pointer group"><input type="checkbox" name="consultPrecautions" value="避免活動" class="w-5 h-5 text-amber-600 rounded mt-0.5 focus:ring-amber-500"><span class="text-sm text-amber-800 leading-relaxed">除毛後一週避免游泳、泡湯、日光浴、酸類產品。</span></label>
+                                <label class="flex items-start gap-3 cursor-pointer group"><input type="checkbox" name="consultPrecautions" value="加強保濕" class="w-5 h-5 text-amber-600 rounded mt-0.5 focus:ring-amber-500"><span class="text-sm text-amber-800 leading-relaxed">確實加強保濕與防曬。</span></label>
+                            </div>
+                        </section>
+
+                        <section id="sectionConsent">
+                            <h3 class="text-lg font-bold text-pink-700 mb-4 flex items-center gap-2"><i class="ph ph-file-text"></i> 4. 本人同意聲明 <span class="text-red-500">*</span></h3>
+                            <div class="bg-stone-50 p-4 sm:p-5 rounded-xl border border-stone-200">
+                                <label class="flex items-start gap-3 cursor-pointer group">
+                                    <div class="mt-0.5"><input type="checkbox" id="consultConsent" class="w-5 h-5 text-pink-600 rounded focus:ring-pink-500 border-gray-300"></div>
+                                    <div class="text-sm text-stone-600 leading-relaxed text-justify">本人同意日式除毛效果因人而異。本人瞭解過程中可能有輕微泛紅或不適感。本人保證目前無任何皮膚疾病或過敏問題。本人近期無進行醫美或酸類換膚療程。我在此證明此份表格由本人親自填寫，且同意遵守保養程序。</div>
+                                </label>
+                            </div>
+                        </section>
+
+                        <section id="sectionSignature" class="pt-2">
+                            <h3 class="text-lg font-bold text-pink-700 mb-2 flex items-center gap-2"><i class="ph ph-pen-nib"></i> 5. 客戶簽章 <span class="text-red-500">*</span></h3>
+                            <div id="consultSignatureContainer" class="relative w-full border-2 border-dashed border-pink-200 rounded-xl overflow-hidden bg-pink-50 touch-none mb-3">
+                                <canvas id="padConsultation" class="w-full bg-white cursor-crosshair h-[300px]"></canvas>
+                                <div class="absolute top-2 right-2 text-xs text-pink-300 pointer-events-none font-medium tracking-widest">SIGN HERE</div>
+                            </div>
+                            <div class="text-stone-500 text-sm font-medium text-right mb-4">日期時間：<span id="consultDisplayDate" class="text-stone-800 border-b border-stone-300 pb-0.5 px-2 font-mono"></span></div>
+                            <div class="flex justify-between w-full mt-4">
+                                <button id="btnClearConsultPad" class="px-5 py-2.5 bg-stone-100 text-stone-600 rounded-xl text-sm font-medium hover:bg-stone-200 transition">清除重寫</button>
+                                <button id="btnSubmitConsultation" class="px-8 py-2.5 bg-pink-600 text-white rounded-xl text-sm font-medium hover:bg-pink-700 shadow-sm shadow-pink-200 flex items-center gap-2 transition">確認並送出表單 <i class="ph ph-paper-plane-right"></i></button>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 4: COMMISSION & FINANCIAL REPORT -->
+            <div id="viewReport" class="hidden space-y-6">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-stone-100">
+                    <div class="border-b border-stone-100 pb-4 mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                        <div>
+                            <h2 class="text-2xl font-bold text-stone-800 mb-1 flex items-center gap-2">
+                                <i class="ph ph-chart-line-up text-amber-500"></i> 業績與財務分析
+                            </h2>
+                            <p class="text-sm text-stone-500" id="reportSubtitle">店務與業績綜合區塊</p>
+                        </div>
+                        <div id="reportTabContainer" class="flex bg-stone-100 p-1 rounded-xl w-full sm:w-auto">
+                            <button id="btnTabCommission" class="flex-1 sm:flex-none px-4 py-2 text-sm font-medium rounded-lg bg-white shadow text-stone-800"><i class="ph ph-users-three"></i> 業績抽成結算</button>
+                            <button id="btnTabExpenses" class="flex-1 sm:flex-none px-4 py-2 text-sm font-medium rounded-lg text-stone-500 hover:text-stone-700"><i class="ph ph-calculator"></i> 店務收支損益</button>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-between w-full mb-1 items-end">
+                        <label class="block text-sm font-medium text-stone-700">選擇結算區間</label>
+                        <div class="space-x-2">
+                            <button id="btnThisMonth" class="text-xs px-3 py-1.5 bg-white border border-stone-200 text-stone-600 rounded-lg hover:bg-stone-100 transition shadow-sm font-medium">本月</button>
+                            <button id="btnLastMonth" class="text-xs px-3 py-1.5 bg-white border border-stone-200 text-stone-600 rounded-lg hover:bg-stone-100 transition shadow-sm font-medium">上月</button>
+                        </div>
+                    </div>
+                    
+                    <div class="flex flex-col sm:flex-row gap-4 mb-8 bg-stone-50 p-4 rounded-xl border border-stone-100 items-end">
+                        <div class="flex-1 w-full">
+                            <label class="block text-xs text-stone-500 mb-1">起始日期</label>
+                            <input type="date" id="reportStartDate" class="w-full p-3 border border-stone-200 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none" />
+                        </div>
+                        <div class="flex-1 w-full">
+                            <label class="block text-xs text-stone-500 mb-1">結束日期</label>
+                            <input type="date" id="reportEndDate" class="w-full p-3 border border-stone-200 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none" />
+                        </div>
+                        <button id="btnGenerateReport" class="px-6 py-3 bg-amber-500 text-white rounded-xl font-bold hover:bg-amber-600 shadow-sm transition w-full sm:w-auto h-[50px]">查詢結算</button>
+                    </div>
+
+                    <div id="tabCommissionContent" class="space-y-6">
+                        <div class="bg-gradient-to-r from-amber-50 via-orange-50 to-amber-50 p-5 rounded-2xl border border-amber-200 shadow-sm">
+                            <div class="flex items-center justify-between mb-3 border-b border-amber-200 pb-2">
+                                <h3 class="font-bold text-amber-900 text-base flex items-center gap-2"><i class="ph ph-gift text-xl text-amber-600"></i> 推薦好友消費累積回饋金級距表 (科琳日式除毛)</h3>
+                                <span class="text-xs font-bold text-amber-700 bg-amber-100 px-2.5 py-1 rounded-full">回饋無上限</span>
+                            </div>
+                            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center text-xs">
+                                <div class="bg-white p-2.5 rounded-xl border border-amber-200 shadow-2xs">
+                                    <div class="text-stone-500 mb-1">$5,000 以下</div>
+                                    <div class="text-lg font-black text-amber-600">3% <span class="text-xs font-normal">回饋金</span></div>
+                                </div>
+                                <div class="bg-white p-2.5 rounded-xl border border-amber-200 shadow-2xs">
+                                    <div class="text-stone-500 mb-1">$5,001~$15,000</div>
+                                    <div class="text-lg font-black text-amber-600">4% <span class="text-xs font-normal">回饋金</span></div>
+                                </div>
+                                <div class="bg-white p-2.5 rounded-xl border border-amber-200 shadow-2xs">
+                                    <div class="text-stone-500 mb-1">$15,001~$30,000</div>
+                                    <div class="text-lg font-black text-amber-600">5% <span class="text-xs font-normal">回饋金</span></div>
+                                </div>
+                                <div class="bg-white p-2.5 rounded-xl border border-amber-200 shadow-2xs">
+                                    <div class="text-stone-500 mb-1">$30,001~$50,000</div>
+                                    <div class="text-lg font-black text-amber-600">6% <span class="text-xs font-normal">回饋金</span></div>
+                                </div>
+                                <div class="col-span-2 sm:col-span-1 bg-gradient-to-br from-amber-500 to-orange-500 p-2.5 rounded-xl text-white shadow-xs">
+                                    <div class="text-amber-100 mb-1 font-bold">★ $50,001 以上</div>
+                                    <div class="text-lg font-black text-white">7% <span class="text-xs font-normal">回饋金</span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="tabExpensesContent" class="hidden space-y-6">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <div class="md:col-span-1 bg-stone-50 p-5 rounded-2xl border border-stone-200 space-y-4">
+                                <h3 class="font-bold text-stone-800 text-base flex items-center gap-1"><i class="ph ph-plus-circle text-emerald-600"></i> 新增收支項目</h3>
+                                <div id="errExpense" class="hidden p-2 bg-red-50 text-red-600 text-xs rounded"></div>
+                                <div>
+                                    <label class="block text-xs text-stone-500 mb-1">收支類型 <span class="text-red-500">*</span></label>
+                                    <select id="expType" class="w-full p-3 border border-stone-200 rounded-xl bg-white outline-none">
+                                        <option value="outflow">雜項支出 (-)</option>
+                                        <option value="inflow">雜項收入/回補 (+)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-stone-500 mb-1">收支類別 <span class="text-red-500">*</span></label>
+                                    <select id="expCategory" class="w-full p-3 border border-stone-200 rounded-xl bg-white outline-none">
+                                        <option value="房租支出">房租支出</option>
+                                        <option value="材料耗材">材料耗材</option>
+                                        <option value="水電瓦斯">水電瓦斯</option>
+                                        <option value="人事薪資">人事薪資</option>
+                                        <option value="行銷廣告">行銷廣告</option>
+                                        <option value="其他雜支">其他雜項</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-stone-500 mb-1">金額 (請輸入正整數) *</label>
+                                    <input type="number" id="expAmount" class="w-full p-3 border border-stone-200 rounded-xl outline-none" placeholder="金額" />
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-stone-500 mb-1">備註說明 *</label>
+                                    <textarea id="expRemark" class="w-full p-3 border border-stone-200 rounded-xl outline-none h-20 resize-none" placeholder="請填寫項目備註..."></textarea>
+                                </div>
+                                <button id="btnSubmitExpense" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold shadow-sm transition">確認寫入帳目</button>
+                            </div>
+
+                            <div class="md:col-span-2 space-y-6">
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                    <div class="bg-white p-4 rounded-xl border border-stone-200 shadow-sm"><div id="lblPnlSales" class="text-xs text-stone-500 mb-1">服務消費業績總計</div><div id="pnlTotalSales" class="text-xl font-bold text-stone-800">$0</div></div>
+                                    <div class="bg-white p-4 rounded-xl border border-stone-200 shadow-sm"><div id="lblPnlExp" class="text-xs text-stone-500 mb-1">帳號雜項收支總計</div><div id="pnlTotalExpenses" class="text-xl font-bold text-rose-600">$0</div></div>
+                                    <div class="p-4 rounded-xl border shadow-sm relative overflow-hidden" id="pnlNetCard"><div id="lblPnlNet" class="text-xs mb-1 opacity-70">帳號淨損益 (P&L)</div><div id="pnlNetProfit" class="text-2xl font-black">$0</div></div>
+                                </div>
+
+                                <div class="bg-white rounded-xl border border-stone-200 overflow-hidden">
+                                    <div class="p-4 bg-stone-50 border-b border-stone-200 font-bold text-stone-800">本期收支流水帳明細</div>
+                                    <div class="overflow-x-auto hide-scroll">
+                                        <table class="w-full text-left border-collapse min-w-[500px]">
+                                            <thead>
+                                                <tr class="bg-stone-50 text-stone-500 text-xs uppercase border-b border-stone-100">
+                                                    <th class="p-3 font-medium">時間</th>
+                                                    <th class="p-3 font-medium">類別</th>
+                                                    <th class="p-3 font-medium text-right">金額</th>
+                                                    <th class="p-3 font-medium">操作員 / 備註</th>
+                                                    <th class="p-3 font-medium text-center">操作</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="expenseListTable" class="divide-y divide-stone-100 text-sm"></tbody>
+                                        </table>
+                                        <div id="emptyExpenseState" class="p-8 text-center text-stone-400 hidden">此期間尚無任何收支紀錄</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+
+        <footer class="py-4 text-center text-xs text-stone-400 font-medium shrink-0 border-t border-stone-100 bg-stone-50">
+            原點數位科技 &copy; 2026 All rights reserved.
+        </footer>
+    </div>
+
+    <!-- MODALS -->
+    <div id="modalLogin" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden p-6 text-center">
+            <div class="w-16 h-16 bg-pink-100 text-pink-600 rounded-full flex items-center justify-center mx-auto mb-4"><i class="ph ph-user-circle text-4xl"></i></div>
+            <h3 class="font-bold text-xl text-stone-800 mb-2">員工 / 管理員登入</h3>
+            <p class="text-stone-500 text-sm mb-6">請輸入帳號與密碼</p>
+            <div id="errLogin" class="hidden text-red-600 text-sm mb-4 bg-red-50 p-2 rounded"></div>
+            <div class="space-y-4 mb-6 text-left">
+                <div>
+                    <label class="block text-sm font-medium text-stone-700 mb-1">輸入帳號</label>
+                    <div class="relative group">
+                        <i class="ph ph-user absolute left-3 top-1/2 -translate-y-1/2 text-stone-400"></i>
+                        <input type="text" id="loginUser" class="w-full pl-10 pr-10 py-3 border border-stone-200 rounded-xl focus:ring-2 focus:ring-pink-500 outline-none" placeholder="請輸入您的帳號" />
+                        <i class="ph ph-x-circle absolute right-3 top-1/2 -translate-y-1/2 text-stone-300 hover:text-stone-500 cursor-pointer hidden" id="btnClearUser"></i>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-stone-700 mb-1">密碼</label>
+                    <div class="relative group">
+                        <i class="ph ph-lock-key absolute left-3 top-1/2 -translate-y-1/2 text-stone-400"></i>
+                        <input type="password" id="loginPwd" class="w-full pl-10 pr-10 py-3 border border-stone-200 rounded-xl focus:ring-2 focus:ring-pink-500 outline-none tracking-widest font-mono" />
+                        <i class="ph ph-x-circle absolute right-3 top-1/2 -translate-y-1/2 text-stone-300 hover:text-stone-500 cursor-pointer hidden" id="btnClearPwd"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="flex gap-3">
+                <button id="btnCancelLogin" class="flex-1 py-3 text-stone-500 font-medium bg-stone-100 rounded-xl hover:bg-stone-200">取消</button>
+                <button id="btnSubmitLogin" class="flex-1 py-3 bg-stone-800 text-white font-medium rounded-xl hover:bg-stone-900 shadow-sm">登入</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalAddMember" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+            <div class="p-5 border-b border-stone-100 flex justify-between items-center bg-stone-50">
+                <h3 class="font-bold text-lg text-stone-800 flex items-center gap-2"><i class="ph ph-user-plus text-xl text-pink-600"></i> 新增會員資料</h3>
+                <button class="modal-close text-stone-400 hover:text-stone-600"><i class="ph ph-x text-xl"></i></button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div id="errAddMember" class="hidden p-3 bg-red-50 text-red-600 text-sm rounded-lg flex items-center gap-2"></div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="col-span-2 sm:col-span-1"><label class="block text-sm font-medium text-stone-700 mb-1">會員姓名 <span class="text-red-500">*</span></label><input type="text" id="newMemName" class="w-full p-3 border border-stone-200 rounded-xl focus:ring-2 focus:ring-pink-500 outline-none" placeholder="例: 林美麗" /></div>
+                    <div class="col-span-2 sm:col-span-1"><label class="block text-sm font-medium text-stone-700 mb-1">聯絡電話 <span class="text-red-500">*</span></label><input type="tel" id="newMemPhone" class="w-full p-3 border border-stone-200 rounded-xl focus:ring-2 focus:ring-pink-500 outline-none" placeholder="例: 0912345678" /></div>
+                    <div class="col-span-2 sm:col-span-1"><label class="block text-sm font-medium text-stone-700 mb-1">生日</label><input type="date" id="newMemBirthday" class="w-full p-3 border border-stone-200 rounded-xl focus:ring-2 focus:ring-pink-500 outline-none" /></div>
+                    <div class="col-span-2 sm:col-span-1"><label class="block text-sm font-medium text-stone-700 mb-1">居住地區</label><input type="text" id="newMemArea" class="w-full p-3 border border-stone-200 rounded-xl focus:ring-2 focus:ring-pink-500 outline-none" placeholder="例: 台北市大安區" /></div>
+                </div>
+            </div>
+            <div class="p-5 border-t border-stone-100 bg-stone-50 flex justify-end">
+                <button id="btnSubmitAddMember" class="px-5 py-2.5 bg-pink-600 text-white rounded-xl font-medium hover:bg-pink-700 w-full sm:w-auto shadow-sm">確認建立</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalTransaction" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-start sm:items-center justify-center p-4 z-50 overflow-y-auto">
+        <div class="bg-white rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden my-8">
+            <div class="p-5 border-b border-stone-100 flex justify-between items-center bg-stone-50">
+                <h3 class="font-bold text-lg text-stone-800 flex items-center gap-2"><i class="ph ph-pen-nib text-xl text-pink-600"></i> 結帳與儲值作業</h3>
+                <button class="modal-close text-stone-400 hover:text-stone-600"><i class="ph ph-x text-xl"></i></button>
+            </div>
+            <div class="p-5 space-y-5">
+                <div id="errTx" class="hidden p-3 bg-red-50 text-red-600 text-sm rounded-lg flex items-center gap-2"></div>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-stone-700 mb-1">本次服務消費總額 <span class="text-rose-500 text-xs font-normal ml-1">(若純儲值無消費請留空)</span></label>
+                        <div class="relative"><span class="absolute left-4 top-1/2 -translate-y-1/2 text-stone-400">$</span><input type="number" id="txConsumeTotal" class="w-full pl-8 pr-4 py-3 border border-rose-200 rounded-xl focus:ring-2 focus:ring-rose-500 outline-none text-lg font-bold text-rose-600" placeholder="0" /></div>
+                    </div>
+
+                    <div class="bg-amber-50/60 p-3.5 rounded-xl border border-amber-200 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <label class="text-xs font-bold text-amber-900 flex items-center gap-1"><i class="ph ph-sparkle text-amber-600"></i> 本次除毛服務部位</label>
+                            <span id="lblTxAreaPointsRule" class="text-[11px] font-bold px-2 py-0.5 rounded bg-stone-200 text-stone-600">未扣儲值金不計點</span>
+                        </div>
+                        <div class="grid grid-cols-3 sm:grid-cols-5 gap-1.5 text-xs">
+                            <label class="flex items-center gap-1.5 cursor-pointer bg-white px-2 py-1.5 rounded-lg border border-amber-100"><input type="checkbox" name="txServiceArea" value="腋下" class="w-3.5 h-3.5 text-amber-600 rounded"><span>腋下</span></label>
+                            <label class="flex items-center gap-1.5 cursor-pointer bg-white px-2 py-1.5 rounded-lg border border-amber-100"><input type="checkbox" name="txServiceArea" value="手臂" class="w-3.5 h-3.5 text-amber-600 rounded"><span>手臂</span></label>
+                            <label class="flex items-center gap-1.5 cursor-pointer bg-white px-2 py-1.5 rounded-lg border border-amber-100"><input type="checkbox" name="txServiceArea" value="小腿" class="w-3.5 h-3.5 text-amber-600 rounded"><span>小腿</span></label>
+                            <label class="flex items-center gap-1.5 cursor-pointer bg-white px-2 py-1.5 rounded-lg border border-amber-100"><input type="checkbox" name="txServiceArea" value="大腿" class="w-3.5 h-3.5 text-amber-600 rounded"><span>大腿</span></label>
+                            <label class="flex items-center gap-1.5 cursor-pointer bg-white px-2 py-1.5 rounded-lg border border-amber-100"><input type="checkbox" name="txServiceArea" value="臉部" class="w-3.5 h-3.5 text-amber-600 rounded"><span>臉部</span></label>
+                            <label class="flex items-center gap-1.5 cursor-pointer bg-white px-2 py-1.5 rounded-lg border border-amber-100"><input type="checkbox" name="txServiceArea" value="背部" class="w-3.5 h-3.5 text-amber-600 rounded"><span>背部</span></label>
+                            <label class="flex items-center gap-1.5 cursor-pointer bg-pink-50 px-2 py-1.5 rounded-lg border border-pink-200"><input type="checkbox" name="txServiceArea" value="V" data-vio="true" class="w-3.5 h-3.5 text-pink-600 rounded"><span class="font-bold text-pink-800">私密 V</span></label>
+                            <label class="flex items-center gap-1.5 cursor-pointer bg-pink-50 px-2 py-1.5 rounded-lg border border-pink-200"><input type="checkbox" name="txServiceArea" value="I" data-vio="true" class="w-3.5 h-3.5 text-pink-600 rounded"><span class="font-bold text-pink-800">私密 I</span></label>
+                            <label class="flex items-center gap-1.5 cursor-pointer bg-pink-50 px-2 py-1.5 rounded-lg border border-pink-200"><input type="checkbox" name="txServiceArea" value="O" data-vio="true" class="w-3.5 h-3.5 text-pink-600 rounded"><span class="font-bold text-pink-800">私密 O</span></label>
+                            <label class="flex items-center gap-1.5 cursor-pointer bg-white px-2 py-1.5 rounded-lg border border-amber-100"><input type="checkbox" name="txServiceArea" value="其他" class="w-3.5 h-3.5 text-amber-600 rounded"><span>其他</span></label>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4 pt-2 border-t border-stone-100">
+                        <div class="col-span-2 sm:col-span-1"><label class="block text-sm font-medium text-stone-700 mb-1">儲值本金</label><input type="number" id="txAmount" class="w-full p-3 border border-stone-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-bold" placeholder="0" /></div>
+                        <div class="col-span-2 sm:col-span-1"><label class="block text-sm font-medium text-stone-700 mb-1">加碼贈送金</label><input type="number" id="txBonus" class="w-full p-3 border border-stone-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="0" /></div>
+                        <div class="col-span-2 sm:col-span-1"><label class="block text-sm font-medium text-stone-700 mb-1">支付方式</label><select id="txPaymentMethod" class="w-full p-3 border border-stone-200 rounded-xl focus:ring-2 focus:ring-stone-500 outline-none bg-white"><option value="現金">現金</option><option value="轉帳">轉帳</option><option value="LINEPAY">LINE PAY</option><option value="街口支付">街口支付</option><option value="舊系統轉移">舊系統轉移</option></select></div>
+                        <div class="col-span-2 sm:col-span-1"><label class="block text-sm font-medium text-stone-700 mb-1">獲得滿額點數</label><input type="number" id="txPoints" class="w-full p-3 border border-stone-200 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none font-bold text-amber-700" placeholder="0" /></div>
+                        <div class="col-span-2 sm:col-span-2"><label class="block text-sm font-medium text-stone-700 mb-1 text-blue-600 flex items-center gap-1"><i class="ph ph-calendar-plus text-lg"></i> 補單日期時間</label><input type="datetime-local" id="txCustomDate" class="w-full p-3 border border-stone-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none bg-blue-50/30 text-stone-700" /></div>
+                        <div class="col-span-2 bg-cyan-50/40 p-4 border border-cyan-200 rounded-xl space-y-3">
+                            <div class="flex justify-between items-center border-b border-cyan-100 pb-2">
+                                <label class="block text-sm font-medium text-cyan-800 font-bold flex items-center gap-1"><i class="ph ph-magic-wand text-lg"></i> 暗沉拜拜堂數異動</label>
+                                <div class="text-xs text-stone-600 font-medium bg-white px-2 py-1 rounded-md border border-cyan-100">目前: <span id="lblCurrentBrightening" class="font-bold text-stone-800">0</span>堂 → 結帳後: <span id="lblAfterBrightening" class="font-bold text-cyan-700">0</span>堂</div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div><label class="block text-xs text-stone-500 mb-1">新增 (購買) 堂數</label><input type="number" id="txBrighteningAdd" class="w-full p-2.5 border border-cyan-200 rounded-lg bg-white font-bold text-cyan-800" placeholder="0" min="0" /></div>
+                                <div><label class="block text-xs text-stone-500 mb-1">扣除 (使用) 堂數</label><input type="number" id="txBrighteningUse" class="w-full p-2.5 border border-cyan-200 rounded-lg bg-white font-bold text-rose-800" placeholder="0" min="0" /></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="pt-2 border-t border-stone-100">
+                        <label class="block text-sm font-medium text-stone-700 mb-1">結帳備註說明 <span id="txRemarkAsterisk" class="hidden text-rose-500">*</span></label>
+                        <input type="text" id="txRemark" class="w-full p-3 border border-stone-200 rounded-xl focus:ring-2 focus:ring-stone-500 outline-none" placeholder="選填 (若為0元結帳則為必填)" />
+                        <div id="txZeroWarning" class="hidden mt-1 text-sm text-rose-600 font-bold items-center gap-1 animate-pulse"><i class="ph ph-warning-circle text-lg"></i> 系統偵測為 0 元結帳，請務必填寫結帳原因！</div>
+                    </div>
+
+                    <div class="bg-stone-50 p-4 rounded-xl border border-stone-200 space-y-2">
+                        <div class="flex justify-between text-sm"><span class="text-stone-500">可用總儲值</span><span id="lblTotalAvailable" class="font-bold text-stone-800">$0</span></div>
+                        <div class="flex justify-between text-sm"><span class="text-rose-600">預計扣除儲值金</span><span id="lblDeductBalance" class="font-bold text-rose-600">-$0</span></div>
+                        <div class="flex justify-between text-sm font-bold border-t border-stone-200 pt-2"><span class="text-stone-800">結帳後剩餘總儲值金</span><span id="lblRemainingBalance" class="text-stone-800">$0</span></div>
+                    </div>
+                    <div id="shortfallSection" class="hidden bg-red-50 p-4 rounded-xl border border-red-200 space-y-3">
+                        <div class="flex justify-between text-sm font-bold text-red-800 pb-2"><span>儲值金餘額不足，尚欠差額</span><span id="lblShortfallAmount" class="text-rose-600">$0</span></div>
+                        <div><label class="block text-sm font-medium text-red-800 mb-1">已收取差額金額 *</label><input type="number" id="txShortfallPaid" class="w-full p-2 border border-red-200 rounded-lg font-bold text-red-700" placeholder="0" /></div>
+                    </div>
+                </div>
+                <div class="pt-4 border-t border-stone-100">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
+                        <label class="flex items-center gap-2 cursor-pointer p-3 bg-purple-50 text-purple-900 rounded-xl border border-purple-200"><input type="checkbox" id="chkUseQRSign" class="w-5 h-5 text-purple-600 rounded" checked><span class="text-xs sm:text-sm font-bold flex items-center gap-1"><i class="ph ph-qr-code text-lg"></i> 產生一次性QR讓客人手機簽名</span></label>
+                        <label class="flex items-center gap-2 cursor-pointer p-3 bg-emerald-50 text-emerald-800 rounded-xl border border-emerald-100"><input type="checkbox" id="chkNoConsumeOnlyDeposit" class="w-5 h-5 text-emerald-600 rounded"><span class="text-xs sm:text-sm font-medium">僅儲值未消費，免簽名直接存檔</span></label>
+                    </div>
+                    <div id="signaturePadContainer" class="flex flex-col items-center w-full hidden">
+                        <label class="block text-sm font-medium text-stone-700 mb-2 w-full">或請顧客直接於本機螢幕簽名確認 <span class="text-red-500">*</span></label>
+                        <div class="border-2 border-dashed border-gray-300 rounded-xl overflow-hidden bg-gray-50 relative w-full touch-none"><canvas id="signaturePad" width="350" height="200" class="w-full bg-white cursor-crosshair"></canvas></div>
+                    </div>
+                    <div class="flex justify-between w-full mt-4 space-x-2">
+                        <button id="btnClearSignature" class="px-4 py-2 bg-gray-100 text-gray-600 rounded-lg text-sm font-medium hover:bg-gray-200 hidden">清除重寫</button>
+                        <div class="space-x-2 flex ml-auto">
+                            <button class="modal-close px-4 py-2 text-stone-500 text-sm font-medium hover:bg-stone-100 rounded-lg">取消</button>
+                            <button id="btnSubmitTx" class="px-5 py-2.5 bg-pink-600 text-white rounded-xl text-sm font-bold hover:bg-pink-700 shadow-sm flex items-center gap-1">結帳並產生簽名 QR</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalPointsConfirm" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4 z-[65]">
+        <div class="bg-white rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden p-6 text-center border border-amber-200">
+            <div class="w-16 h-16 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto mb-3"><i class="ph ph-star-four text-4xl"></i></div>
+            <h3 class="font-bold text-xl text-stone-800 mb-1">滿額點數贈送確認</h3>
+            <p class="text-stone-500 text-xs mb-4 leading-relaxed">本次有扣除儲值金，請人員確認或調整點數：</p>
+            <div class="bg-amber-50 p-4 rounded-xl border border-amber-200 mb-5 space-y-3">
+                <div class="text-xs text-amber-800 font-medium flex justify-between"><span>勾選服務部位：</span><span id="pointsConfirmAreas" class="font-bold">-</span></div>
+                <div class="flex items-center justify-center gap-3 pt-1">
+                    <button type="button" id="btnPointsMinus" class="w-10 h-10 rounded-xl bg-white border border-amber-300 text-amber-700 font-bold text-xl">-</button>
+                    <input type="number" id="confirmPointsInput" class="w-24 text-center text-2xl font-black text-amber-700 p-2 border-2 border-amber-400 rounded-xl bg-white outline-none" value="0" min="0" />
+                    <button type="button" id="btnPointsPlus" class="w-10 h-10 rounded-xl bg-white border border-amber-300 text-amber-700 font-bold text-xl">+</button>
+                </div>
+                <div class="text-[11px] text-amber-600">結帳後累積總點數將變為：<span id="pointsConfirmAfterTotal" class="font-bold underline">0</span> 點</div>
+            </div>
+            <div class="flex gap-3">
+                <button type="button" class="modal-close flex-1 py-3 text-stone-500 font-medium bg-stone-100 rounded-xl">返回修改</button>
+                <button type="button" id="btnConfirmPointsProceed" class="flex-1 py-3 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl shadow-sm">確認點數並繼續</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalQRSign" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4 z-[75] overflow-y-auto">
+        <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden my-8 border border-purple-200">
+            <div class="bg-gradient-to-r from-purple-600 to-pink-600 p-4 text-white flex justify-between items-center">
+                <div class="flex items-center gap-2"><i class="ph ph-qr-code text-2xl"></i><div><h3 class="font-bold text-base">一次性結帳確認 QR Code</h3><p class="text-[11px] text-purple-100">請顧客使用手機掃描進行電子簽名確認</p></div></div>
+                <span class="text-xs bg-white/20 px-2.5 py-1 rounded-full font-mono flex items-center gap-1"><i class="ph ph-spinner animate-spin"></i> 等待簽名中</span>
+            </div>
+            <div class="p-5 space-y-4">
+                <div class="flex flex-col items-center justify-center bg-stone-50 p-4 rounded-2xl border border-stone-200">
+                    <div id="qrcodeContainer" class="p-3 bg-white rounded-xl shadow-sm border border-stone-100 flex items-center justify-center min-h-[200px] min-w-[200px]"></div>
+                    <p class="text-xs text-stone-500 mt-2 font-medium text-center">掃描後將顯示完整消費明細與電子簽名板<br><span class="text-rose-500">(簽名完成後此 QR 即刻失效)</span></p>
+                </div>
+                <div class="bg-purple-50/50 p-3.5 rounded-xl border border-purple-100 text-xs space-y-1.5">
+                    <div class="flex justify-between"><span class="text-stone-500">項目：</span><span id="qrSummaryItems" class="font-bold text-stone-800 text-right">-</span></div>
+                    <div class="flex justify-between"><span class="text-stone-500">消費 / 儲值：</span><span id="qrSummaryAmount" class="font-bold text-rose-600 text-right">-</span></div>
+                    <div class="flex justify-between"><span class="text-stone-500">結帳方式：</span><span id="qrSummaryMethod" class="font-bold text-stone-800 text-right">-</span></div>
+                    <div class="flex justify-between"><span class="text-stone-500">點數細項：</span><span id="qrSummaryPoints" class="font-bold text-amber-600 text-right">-</span></div>
+                </div>
+                <div class="pt-2 border-t border-stone-100 flex flex-col gap-2">
+                    <button type="button" id="btnSwitchToLocalSign" class="w-full py-2.5 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl text-xs font-bold">顧客不便掃描？點此直接於本機螢幕簽名</button>
+                    <button type="button" id="btnCancelQRSession" class="w-full py-2 text-rose-500 hover:bg-rose-50 rounded-xl text-xs font-medium">取消本次結帳並作廢 QR Code</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalAdjustAuth" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden p-6 text-center">
+            <i class="ph ph-shield-check text-5xl text-stone-800 mx-auto mb-4 block"></i>
+            <h3 class="font-bold text-xl text-stone-800 mb-2">需要最高管理權限</h3>
+            <p class="text-stone-500 text-sm mb-6">請輸入最高授權碼以調整系統餘額</p>
+            <div id="errAuth" class="hidden text-red-600 text-sm mb-4"></div>
+            <input type="password" id="adminPin" class="w-full text-center tracking-[0.2em] text-xl p-3 border border-stone-200 rounded-xl mb-6 font-mono" placeholder="••••••••••" maxlength="10" />
+            <div class="flex gap-3">
+                <button class="modal-close flex-1 py-3 text-stone-500 font-medium bg-stone-100 rounded-xl">取消</button>
+                <button id="btnVerifyPin" class="flex-1 py-3 bg-stone-800 text-white font-medium rounded-xl">驗證</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalAdjustForm" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+            <div class="p-5 border-b border-stone-100 flex justify-between items-center bg-red-50">
+                <h3 class="font-bold text-lg text-red-800 flex items-center gap-2"><i class="ph ph-wrench text-xl"></i> 系統資料強制調整</h3>
+                <button class="modal-close text-red-400 hover:text-red-600"><i class="ph ph-x text-xl"></i></button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div id="errAdjust" class="hidden p-2 bg-red-50 text-red-600 text-sm rounded"></div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div><label class="block text-sm font-medium text-stone-700 mb-1">本金異動</label><input type="number" id="adjAmount" class="w-full p-3 border border-stone-200 rounded-xl" placeholder="0" /></div>
+                    <div><label class="block text-sm font-medium text-stone-700 mb-1">贈送金異動</label><input type="number" id="adjBonus" class="w-full p-3 border border-stone-200 rounded-xl" placeholder="0" /></div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div><label class="block text-sm font-medium text-stone-700 mb-1">點數異動</label><input type="number" id="adjPoints" class="w-full p-3 border border-stone-200 rounded-xl" placeholder="0" /></div>
+                    <div><label class="block text-sm font-medium text-stone-700 mb-1">暗沉拜拜堂數異動</label><input type="number" id="adjBrightening" class="w-full p-3 border border-stone-200 rounded-xl" placeholder="0" /></div>
+                </div>
+                <div><label class="block text-sm font-medium text-stone-700 mb-1">備註/調整原因 <span class="text-red-500">*</span></label><textarea id="adjRemark" class="w-full p-3 border border-stone-200 rounded-xl h-24 resize-none"></textarea></div>
+            </div>
+            <div class="p-5 border-t border-stone-100 bg-stone-50 flex gap-3 justify-end">
+                <button class="modal-close px-5 py-2.5 text-stone-500 font-medium hover:bg-stone-200 rounded-xl">取消</button>
+                <button id="btnSubmitAdjust" class="px-5 py-2.5 bg-red-600 text-white rounded-xl font-medium">確認強制調整</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalConvert" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden p-6 text-center">
+            <i class="ph ph-gift text-5xl text-amber-500 mx-auto mb-4 block"></i>
+            <h3 class="font-bold text-xl text-stone-800 mb-2">滿額點數兌換</h3>
+            <p class="text-stone-500 text-sm mb-6">是否要將 <span class="font-bold text-amber-600">5 點</span> 轉換為 <span class="font-bold text-purple-600">$320</span> 贈送金？</p>
+            <div class="bg-amber-50 rounded-xl p-4 mb-6 border border-amber-100 flex justify-between items-center">
+                <div class="text-left"><div class="text-xs text-amber-600">目前點數</div><div id="convCurrent" class="text-xl font-bold">0</div></div>
+                <div class="text-2xl text-stone-300">→</div>
+                <div class="text-right"><div class="text-xs text-amber-600">兌換後剩餘</div><div id="convAfter" class="text-xl font-bold">0</div></div>
+            </div>
+            <div id="errConvert" class="hidden text-red-600 text-sm mb-4"></div>
+            <div class="flex gap-3">
+                <button class="modal-close flex-1 py-3 text-stone-500 bg-stone-100 rounded-xl">取消</button>
+                <button id="btnSubmitConvert" class="flex-1 py-3 bg-amber-500 text-white font-medium rounded-xl">確認兌換</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalConsultSuccess" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden p-6 text-center">
+            <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4"><i class="ph ph-cloud-check text-4xl"></i></div>
+            <h3 class="font-bold text-xl text-stone-800 mb-2">已儲存至雲端</h3>
+            <p class="text-stone-500 text-sm mb-6">顧客諮詢表單已成功送出並建檔。</p>
+            <button id="btnConfirmConsultSuccess" class="w-full py-3 bg-emerald-500 text-white font-medium rounded-xl">確認</button>
+        </div>
+    </div>
+
+    <div id="modalEditTx" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+            <div class="p-5 border-b border-stone-100 flex justify-between items-center bg-amber-50">
+                <h3 class="font-bold text-lg text-amber-800 flex items-center gap-2"><i class="ph ph-pencil-simple text-xl"></i> 修改交易明細</h3>
+                <button class="modal-close text-stone-400 hover:text-stone-600"><i class="ph ph-x text-xl"></i></button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div id="errEditTx" class="hidden p-2 bg-red-50 text-red-600 text-xs rounded"></div>
+                <input type="hidden" id="editTxId" value="" />
+                <div><label class="block text-xs text-stone-500 mb-1">服務消費總額</label><input type="number" id="editTxConsume" class="w-full p-3 border border-stone-200 rounded-xl" /></div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div><label class="block text-xs text-stone-500 mb-1">儲值本金</label><input type="number" id="editTxDeposit" class="w-full p-3 border border-stone-200 rounded-xl" /></div>
+                    <div><label class="block text-xs text-stone-500 mb-1">加碼贈送金</label><input type="number" id="editTxBonus" class="w-full p-3 border border-stone-200 rounded-xl" /></div>
+                </div>
+                <div><label class="block text-xs text-stone-500 mb-1">暗沉拜拜堂數異動</label><input type="number" id="editTxBrightening" class="w-full p-3 border border-stone-200 rounded-xl" /></div>
+                <div><label class="block text-xs text-stone-500 mb-1">操作美容師</label><select id="editTxOperator" class="w-full p-3 border border-stone-200 rounded-xl bg-white"></select></div>
+                <div><label class="block text-xs text-stone-500 mb-1">備註說明</label><textarea id="editTxRemark" class="w-full p-3 border border-stone-200 rounded-xl h-20 resize-none"></textarea></div>
+            </div>
+            <div class="p-5 border-t border-stone-100 bg-stone-50 flex justify-end gap-3">
+                <button class="modal-close px-5 py-2.5 text-stone-500 font-medium hover:bg-stone-200 rounded-xl">取消</button>
+                <button id="btnSaveEditTx" class="px-5 py-2.5 bg-amber-500 text-white rounded-xl font-medium">儲存修改</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalConfirmDelete" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden items-center justify-center p-4 z-[70]">
+        <div class="bg-white rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden p-6 text-center">
+            <div class="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-4"><i class="ph ph-trash text-4xl"></i></div>
+            <h3 class="font-bold text-xl text-stone-800 mb-2">確認刪除</h3>
+            <p id="confirmDeleteMsg" class="text-stone-500 text-sm mb-6 leading-relaxed">您確定要刪除此筆資料嗎？</p>
+            <div class="flex gap-3">
+                <button class="modal-close flex-1 py-3 text-stone-500 bg-stone-100 rounded-xl">取消</button>
+                <button id="btnConfirmDelete" class="flex-1 py-3 bg-red-600 text-white font-medium rounded-xl">確認刪除</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalCustomDialog" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden items-center justify-center p-4 z-[80]">
+        <div class="bg-white rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden p-6 text-center">
+            <div class="w-16 h-16 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-4"><i class="ph ph-info text-4xl"></i></div>
+            <h3 id="customDialogTitle" class="font-bold text-xl text-stone-800 mb-2">提示</h3>
+            <p id="customDialogMessage" class="text-stone-500 text-sm mb-6 leading-relaxed">訊息內容</p>
+            <div class="flex gap-3">
+                <button class="modal-close flex-1 py-3 text-stone-500 bg-stone-100 rounded-xl" id="btnCustomDialogCancel">取消</button>
+                <button id="btnCustomDialogConfirm" class="flex-1 py-3 bg-blue-600 text-white font-medium rounded-xl">確認</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SIDE DRAWERS: 群組與帳號權限管理 -->
+    <div id="modalOperators" class="fixed inset-y-0 right-0 w-full sm:w-[560px] bg-white shadow-2xl border-l border-stone-200 transform translate-x-full transition-transform duration-300 z-[60] flex flex-col hidden">
+        <div class="p-5 border-b border-stone-100 flex justify-between items-center bg-stone-50 shrink-0">
+            <h3 class="font-bold text-lg text-stone-800 flex items-center gap-2"><i class="ph ph-users-three text-xl text-pink-600"></i> 群組與帳號權限管理</h3>
+            <button class="modal-close text-stone-400 hover:text-stone-600 bg-stone-200 hover:bg-stone-300 p-1 rounded-md transition"><i class="ph ph-x text-xl"></i></button>
+        </div>
+        
+        <div class="p-5 space-y-6 overflow-y-auto flex-grow hide-scroll bg-white">
+            <!-- 群組專屬網址快速複製區 (僅後台管理員可見) -->
+            <div class="bg-blue-50/70 p-4 rounded-xl border border-blue-200 space-y-2">
+                <div class="flex items-center justify-between">
+                    <h4 class="font-bold text-xs text-blue-900 flex items-center gap-1"><i class="ph ph-link text-base"></i> 分店群組專屬網址快速產生器</h4>
+                </div>
+                <div class="flex gap-2">
+                    <input type="text" id="storeUrlGroupCode" class="flex-1 p-2 text-xs border border-blue-200 rounded-lg outline-none bg-white font-mono" placeholder="輸入群組代碼 (例: taichung, taipei)" />
+                    <button type="button" id="btnCopyStoreUrl" class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-sm transition whitespace-nowrap">複製網址</button>
+                </div>
+                <p class="text-[11px] text-blue-700">提示：使用該網址開啟系統，會員、消費與諮詢表資料皆會獨立隔離儲存，且前端不會顯示店別。</p>
+            </div>
+
+            <div id="operatorFormContainer" class="bg-stone-50 p-4 rounded-xl border border-stone-200 space-y-4 transition-all">
+                <h4 class="font-bold text-sm text-stone-700 flex items-center gap-1" id="operatorFormTitle"><i class="ph ph-user-plus text-emerald-600"></i> 新增/修改帳號</h4>
+                <div id="errOperator" class="hidden p-2 bg-red-50 text-red-600 text-xs rounded"></div>
+                <input type="hidden" id="opEditId" value="" />
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                    <div><label class="block text-xs text-stone-500 mb-1">帳號名稱 *</label><input type="text" id="opUsername" class="w-full p-2 border border-stone-200 rounded-lg outline-none bg-white" placeholder="例如: LARMO" /></div>
+                    <div><label class="block text-xs text-stone-500 mb-1">登入密碼 *</label><input type="text" id="opPassword" class="w-full p-2 border border-stone-200 rounded-lg outline-none bg-white" placeholder="例如: 8888" /></div>
+                    <div>
+                        <label class="block text-xs text-stone-500 mb-1">角色權限 *</label>
+                        <select id="opRole" class="w-full p-2 border border-stone-200 rounded-lg outline-none bg-white">
+                            <option value="beautician">美容師</option>
+                            <option value="owner">老闆 (群組管理員)</option>
+                            <option value="admin">最高管理者</option>
+                        </select>
+                    </div>
+                    <div><label class="block text-xs text-stone-500 mb-1">所屬群組 (對應網址 store 參數) *</label><input type="text" id="opGroup" class="w-full p-2 border border-stone-200 rounded-lg outline-none bg-white font-mono" placeholder="例如: default 或 taichung" /></div>
+                    <div><label class="block text-xs text-stone-500 mb-1">抽成比例 (%) *</label><input type="number" id="opCommission" class="w-full p-2 border border-stone-200 rounded-lg outline-none bg-white" placeholder="0-100" min="0" max="100" /></div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button id="btnResetOpForm" class="px-3 py-1.5 bg-stone-200 text-stone-600 rounded-lg text-xs font-medium hover:bg-stone-300 transition">清空重填</button>
+                    <button id="btnSaveOperator" class="px-4 py-1.5 bg-pink-600 text-white rounded-lg text-xs font-medium hover:bg-pink-700 shadow-sm transition">儲存帳號設定</button>
+                </div>
+            </div>
+
+            <!-- 群組篩選列 -->
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold text-stone-600">依群組篩選：</span>
+                    <select id="filterOperatorGroup" class="p-1.5 text-xs border border-stone-200 rounded-lg bg-white outline-none">
+                        <option value="ALL">全部群組</option>
+                    </select>
+                </div>
+                <button type="button" id="btnCleanupDuplicateOps" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-xs font-bold transition flex items-center gap-1">
+                    <i class="ph ph-broom text-sm"></i> 一鍵清理重複帳號
+                </button>
+            </div>
+
+            <div class="border border-stone-200 rounded-xl overflow-hidden bg-white">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-stone-50 text-stone-500 text-xs font-semibold">
+                            <th class="p-3 border-b border-stone-100">帳號</th>
+                            <th class="p-3 border-b border-stone-100">所屬群組</th>
+                            <th class="p-3 border-b border-stone-100">權限</th>
+                            <th class="p-3 border-b border-stone-100 text-center">抽成</th>
+                            <th class="p-3 border-b border-stone-100 text-center">狀態</th>
+                            <th class="p-3 border-b border-stone-100 text-center">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="operatorsTableBody" class="divide-y divide-stone-100"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalImportExcel" class="fixed inset-y-0 right-0 w-full sm:w-[450px] bg-white shadow-2xl border-l border-stone-200 transform translate-x-full transition-transform duration-300 z-[60] flex flex-col hidden">
+        <div class="p-5 border-b border-stone-100 flex justify-between items-center bg-emerald-50 shrink-0">
+            <h3 class="font-bold text-lg text-emerald-800 flex items-center gap-2"><i class="ph ph-file-xls text-xl"></i> Excel 會員資料批次匯入</h3>
+            <button class="modal-close text-emerald-400 hover:text-emerald-600 bg-emerald-100 p-1 rounded-md"><i class="ph ph-x text-xl"></i></button>
+        </div>
+        <div class="p-6 flex-grow overflow-y-auto bg-white space-y-6">
+            <div class="bg-emerald-50 text-emerald-800 text-sm p-4 rounded-xl border border-emerald-200 leading-relaxed">
+                <p class="font-bold mb-2">欄位對應說明 (請確保有標題行)</p>
+                <ul class="list-disc pl-5 space-y-1 text-emerald-700 text-xs">
+                    <li><b>姓名</b> / <b>電話</b> (必填)</li>
+                    <li><b>生日</b> / <b>居住地區</b> (選填)</li>
+                    <li><b>本金餘額</b> / <b>贈送金餘額</b> / <b>滿額點數</b> / <b>暗沉拜拜</b> (選填數字)</li>
+                </ul>
+            </div>
+            <div id="errImportExcel" class="hidden p-3 bg-red-50 text-red-600 text-sm rounded-lg"></div>
+            <div class="relative border-2 border-dashed border-stone-300 rounded-xl p-8 text-center hover:bg-stone-50 cursor-pointer">
+                <input type="file" id="excelFileInput" accept=".xlsx, .xls, .csv" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
+                <i class="ph ph-upload-simple text-4xl text-stone-400 mb-2"></i>
+                <p class="text-sm text-stone-500 font-medium" id="excelFileName">點擊此處選擇檔案，或將檔案拖曳至此</p>
+            </div>
+            <button id="btnSubmitImportExcel" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold">開始批次匯入</button>
+        </div>
+    </div>
+
+    <!-- Firebase SDKs & Application Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot, doc, getDoc, updateDoc, deleteDoc, query, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCe0KE7va2H4-A6XECdzhTUCjhTeT6FOJM",
+            authDomain: "check-balance-13da9.firebaseapp.com",
+            projectId: "check-balance-13da9",
+            storageBucket: "check-balance-13da9.firebasestorage.app",
+            messagingSenderId: "827416952029",
+            appId: "1:827416952029:web:e18ac89b984c8351e36f34",
+            measurementId: "G-J4KY08ECZR"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const APP_ID = "check-balance-13da9"; 
+
+        // ==========================================
+        // 核心改造：依網域 (Domain) 或網址參數 (?store=xxx) 區分分店資料路徑，前端不顯示店別
+        // ==========================================
+        const urlParams = new URLSearchParams(window.location.search);
+        const hostname = (window.location.hostname || '').toLowerCase();
+        let detectedStoreId = (urlParams.get('store') || urlParams.get('branch') || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+        if (!detectedStoreId) {
+            if (hostname.includes('memberly-gamma.vercel.app')) {
+                detectedStoreId = 'mila';
+            } else if (hostname.includes('check-balance-jbiy.vercel.app')) {
+                detectedStoreId = 'default';
+            } else {
+                detectedStoreId = 'default';
+            }
+        }
+        const STORE_ID = detectedStoreId;
+        const qrSignSessionId = urlParams.get('qr_sign');
+
+        // 群組名稱對應至網域代碼 (讓中文群組名稱也能精準對應)
+        function normalizeGroupToStore(groupName) {
+            const g = (groupName || 'default').trim().toLowerCase();
+            if (['米啦', 'mila'].includes(g)) return 'mila';
+            if (['總部', '一店', 'larmo', 'default'].includes(g)) return 'default';
+            return g;
+        }
+
+        function getStoreColRef(colName) {
+            if (STORE_ID === 'default') {
+                return collection(db, 'artifacts', APP_ID, 'public', 'data', colName);
+            }
+            return collection(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_stores', STORE_ID, colName);
+        }
+
+        function getStoreDocRef(colName, docId) {
+            if (STORE_ID === 'default') {
+                return doc(db, 'artifacts', APP_ID, 'public', 'data', colName, docId);
+            }
+            return doc(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_stores', STORE_ID, colName, docId);
+        }
+
+        // 帳號管理共用全域 collection，以 group 欄位區分所屬群組
+        function getOperatorsColRef() {
+            return collection(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_operators');
+        }
+        function getOperatorDocRef(docId) {
+            return doc(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_operators', docId);
+        }
+
+        // State Variables
+        let currentUser = null;
+        let members = [];
+        let transactions = [];
+        let consultations = [];
+        let expenses = []; 
+        let operators = []; 
+        let selectedMember = null;
+        let isProcessing = false;
+        
+        let loggedInBeautician = null; 
+        let loggedInRole = null; 
+        let loggedInGroup = null;
+        let currentActiveViewId = 'consultation'; 
+        let currentReportTab = 'commission'; 
+        let clockInterval = null;
+        let pendingDeleteAction = null; 
+        let currentReportTxs = []; 
+
+        let pendingCheckoutData = null;
+        let activeQRSessionId = null;
+        let activeQRUnsubscribe = null;
+
+        const DOM = {
+            viewList: document.getElementById('viewList'),
+            viewDetail: document.getElementById('viewDetail'),
+            viewConsultation: document.getElementById('viewConsultation'),
+            viewReport: document.getElementById('viewReport'),
+            btnBack: document.getElementById('btnBack'),
+            btnAddMemberView: document.getElementById('btnAddMemberView'),
+            btnOpenConsultationView: document.getElementById('btnOpenConsultationView'),
+            btnOpenReport: document.getElementById('btnOpenReport'),
+            btnOpenOperatorsView: document.getElementById('btnOpenOperatorsView'),
+            btnOpenImportExcel: document.getElementById('btnOpenImportExcel'),
+            searchInput: document.getElementById('searchInput'),
+            memberList: document.getElementById('memberList'),
+            emptyListState: document.getElementById('emptyListState'),
+            authStatusArea: document.getElementById('authStatusArea'),
+            noticeNotLoggedIn: document.getElementById('noticeNotLoggedIn')
+        };
+
+        function getReferralRewardTier(totalConsume) {
+            if (totalConsume > 50000) return { rate: 0.07, percentStr: "7%" };
+            if (totalConsume > 30000) return { rate: 0.06, percentStr: "6%" };
+            if (totalConsume > 15000) return { rate: 0.05, percentStr: "5%" };
+            if (totalConsume > 5000) return { rate: 0.04, percentStr: "4%" };
+            return { rate: 0.03, percentStr: "3%" };
+        }
+
+        const showElement = (el) => { 
+            if(el) { 
+                el.classList.remove('hidden');
+                if (el.classList.contains('items-center') || el.classList.contains('flex')) el.style.display = 'flex';
+                else el.style.display = 'block';
+            }
+        };
+        const hideElement = (el) => { 
+            if(el) { el.classList.add('hidden'); el.style.display = 'none'; }
+        };
+
+        window.openModal = function(id) {
+            const modal = document.getElementById(id);
+            if(!modal) return;
+            modal.querySelectorAll('[id^="err"]').forEach(hideElement);
+            if (id === 'modalOperators' || id === 'modalImportExcel') {
+                modal.classList.remove('hidden');
+                setTimeout(() => { modal.classList.remove('translate-x-full'); modal.classList.add('translate-x-0'); }, 10);
+            } else {
+                modal.classList.remove('hidden'); modal.classList.add('flex');
+                modal.style.setProperty('display', 'flex', 'important');
+            }
+        };
+
+        window.closeModal = function(id) {
+            const modal = document.getElementById(id);
+            if(!modal) return;
+            if (id === 'modalOperators' || id === 'modalImportExcel') {
+                modal.classList.remove('translate-x-0'); modal.classList.add('translate-x-full');
+                setTimeout(() => { modal.classList.add('hidden'); }, 300);
+            } else {
+                modal.classList.add('hidden'); modal.classList.remove('flex');
+                modal.style.setProperty('display', 'none', 'important');
+            }
+            isProcessing = false;
+        };
+
+        document.querySelectorAll('[id^="modal"]').forEach(modal => {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal && !['modalOperators', 'modalImportExcel', 'modalQRSign', 'modalPointsConfirm'].includes(modal.id)) {
+                    closeModal(modal.id);
+                }
+            });
+        });
+
+        document.querySelectorAll('.modal-close').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const modalEl = e.target.closest('[id^="modal"]');
+                if (modalEl) {
+                    closeModal(modalEl.id);
+                    if (modalEl.id === 'modalAddMember') switchView('list');
+                    if (modalEl.id === 'modalConfirmDelete') pendingDeleteAction = null;
+                    if (modalEl.id === 'modalCustomDialog') customDialogConfirmAction = null;
+                }
+            });
+        });
+
+        const showError = (id, msg) => {
+            const el = document.getElementById(id);
+            if(el) { el.innerHTML = `<i class="ph ph-warning-circle"></i> ${msg}`; showElement(el); }
+            isProcessing = false;
+        };
+
+        const setProcessing = (btnId, text) => {
+            isProcessing = true;
+            const btn = document.getElementById(btnId);
+            if(btn) { btn.dataset.original = btn.innerHTML; btn.innerHTML = `<i class="ph ph-spinner-gap animate-spin"></i> ${text}`; btn.disabled = true; btn.classList.add('opacity-70'); }
+        };
+        
+        const clearProcessing = (btnId) => {
+            isProcessing = false;
+            const btn = document.getElementById(btnId);
+            if(btn) { if (btn.dataset.original) btn.innerHTML = btn.dataset.original; btn.disabled = false; btn.classList.remove('opacity-70'); }
+        };
+        
+        function formatNumber(num) { return (num || 0).toLocaleString(); }
+        function formatDate(ts) {
+            if (!ts) return '';
+            const d = new Date(ts);
+            return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+        }
+        function getLocalYMD(d) {
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        let customDialogConfirmAction = null;
+        window.openCustomDialog = function({title, message, confirmText, cancelText, onConfirm}) {
+            document.getElementById('customDialogTitle').innerHTML = title || '提示';
+            document.getElementById('customDialogMessage').innerHTML = message || '';
+            document.getElementById('btnCustomDialogConfirm').innerHTML = confirmText || '確認';
+            const cancelBtn = document.getElementById('btnCustomDialogCancel');
+            if (cancelText === false) cancelBtn.style.display = 'none';
+            else { cancelBtn.style.display = 'block'; cancelBtn.innerHTML = cancelText || '取消'; }
+            customDialogConfirmAction = onConfirm;
+            openModal('modalCustomDialog');
+        };
+
+        document.getElementById('btnCustomDialogConfirm').addEventListener('click', async () => {
+            if (customDialogConfirmAction) await customDialogConfirmAction();
+            closeModal('modalCustomDialog');
+            customDialogConfirmAction = null;
+        });
+
+        window.showDeleteConfirm = function(message, actionCallback) {
+            document.getElementById('confirmDeleteMsg').innerHTML = message;
+            pendingDeleteAction = actionCallback;
+            openModal('modalConfirmDelete');
+        };
+
+        document.getElementById('btnConfirmDelete').addEventListener('click', async () => {
+            if (pendingDeleteAction) {
+                setProcessing('btnConfirmDelete', '刪除中...');
+                await pendingDeleteAction();
+                clearProcessing('btnConfirmDelete');
+                closeModal('modalConfirmDelete');
+                pendingDeleteAction = null;
+            }
+        });
+
+        window.deleteTransaction = function(txId) {
+            const tx = transactions.find(t => t.id === txId);
+            if (!tx) return;
+            showDeleteConfirm(`確定要永久刪除此筆交易紀錄嗎？<br><br>這將會自動反向扣除或加回當時的<br><span class="text-rose-600 font-bold">本金、贈送金、點數與暗沉拜拜堂數</span>`, async () => {
+                try {
+                    const member = members.find(m => m.id === tx.memberId);
+                    if (member) {
+                        await updateDoc(getStoreDocRef('beauty_members', member.id), {
+                            balance: (member.balance || 0) - (parseFloat(tx.amountChange) || 0),
+                            bonusBalance: (member.bonusBalance || 0) - (parseFloat(tx.bonusChange) || 0),
+                            points: (member.points || 0) - (parseFloat(tx.pointsChange) || 0),
+                            brighteningSessions: (member.brighteningSessions || 0) - (parseFloat(tx.brighteningChange) || 0)
+                        });
+                    }
+                    await deleteDoc(getStoreDocRef('beauty_transactions', txId));
+                    if (currentActiveViewId === 'report') document.getElementById('btnGenerateReport').click();
+                } catch (err) {
+                    openCustomDialog({ title: "錯誤", message: "刪除失敗: " + err.message, confirmText: "確定", cancelText: false });
+                }
+            });
+        };
+
+        function clearAllData() {
+            selectedMember = null; DOM.searchInput.value = ''; currentReportTxs = [];
+            ['txConsumeTotal', 'txAmount', 'txBonus', 'txPoints', 'txBrighteningAdd', 'txBrighteningUse', 'txShortfallPaid', 'txRemark', 'txCustomDate', 'consultName', 'consultPhone', 'consultYear', 'consultMonth', 'consultDay', 'consultReferrerPhone', 'newMemName', 'newMemPhone', 'newMemBirthday', 'newMemArea', 'adjAmount', 'adjBonus', 'adjPoints', 'adjBrightening', 'adjRemark', 'expAmount', 'expRemark', 'loginUser', 'loginPwd'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+            ['chkNoConsumeOnlyDeposit', 'consultConsent'].forEach(id => { const el = document.getElementById(id); if (el) el.checked = false; });
+            document.querySelectorAll('input[name="consultArea"]:checked, input[name="consultPrecautions"]:checked, input[name="txServiceArea"]:checked').forEach(cb => cb.checked = false);
+            const referrerCheckRes = document.getElementById('referrerCheckResult');
+            if (referrerCheckRes) { referrerCheckRes.textContent = ''; referrerCheckRes.className = 'text-xs font-bold px-2 py-0.5 rounded transition'; }
+            if (typeof txPad !== 'undefined' && txPad) txPad.clear();
+            if (typeof consultPad !== 'undefined' && consultPad) consultPad.clear();
+            renderMembers();
+        }
+
+        function toggleMenu() {
+            const menu = document.getElementById('topActionMenu');
+            const iconMobile = document.getElementById('iconToggleTopMenu');
+            const iconDesktop = document.getElementById('iconToggleTopMenuDesktop');
+            if (menu.classList.contains('hidden')) {
+                menu.classList.remove('hidden'); menu.classList.add('flex');
+                iconMobile.classList.replace('ph-list', 'ph-x'); iconDesktop.classList.replace('ph-arrows-in-line-horizontal', 'ph-arrows-out-line-horizontal');
+            } else {
+                menu.classList.add('hidden'); menu.classList.remove('flex');
+                iconMobile.classList.replace('ph-x', 'ph-list'); iconDesktop.classList.replace('ph-arrows-out-line-horizontal', 'ph-arrows-in-line-horizontal');
+            }
+        }
+        document.getElementById('btnToggleTopMenu').addEventListener('click', toggleMenu);
+        document.getElementById('btnToggleTopMenuDesktop').addEventListener('click', toggleMenu);
+
+        function updateRBACUI() {
+            const authRequiredElements = document.querySelectorAll('.auth-required');
+            if (loggedInBeautician && loggedInRole) {
+                DOM.authStatusArea.innerHTML = `
+                    <div class="flex items-center gap-2 bg-pink-50 border border-pink-200 px-3 py-1.5 rounded-lg shadow-sm">
+                        <div class="w-6 h-6 bg-pink-200 text-pink-700 rounded-full flex items-center justify-center text-xs font-bold">${loggedInBeautician.charAt(0)}</div>
+                        <span class="text-sm font-bold text-pink-800">${loggedInBeautician}</span>
+                        <button id="btnLogout" class="ml-1 text-pink-500 hover:text-pink-700 transition" title="登出"><i class="ph ph-sign-out text-lg"></i></button>
+                    </div>
+                `;
+                document.getElementById('btnLogout').addEventListener('click', () => {
+                    loggedInBeautician = null; loggedInRole = null; loggedInGroup = null;
+                    clearAllData(); updateRBACUI(); switchView('consultation');
+                });
+                
+                if (loggedInRole === 'admin' || loggedInRole === 'beautician' || loggedInRole === 'owner') showElement(DOM.btnAddMemberView);
+                else hideElement(DOM.btnAddMemberView);
+                
+                hideElement(DOM.noticeNotLoggedIn);
+                authRequiredElements.forEach(el => showElement(el));
+
+                if (loggedInRole === 'admin') {
+                    showElement(DOM.btnOpenOperatorsView);
+                    showElement(DOM.btnOpenImportExcel);
+                    const adminOpFilter = document.getElementById('adminOperatorFilter');
+                    const adminOpCbs = document.getElementById('adminOperatorCheckboxes');
+                    showElement(adminOpFilter);
+                    adminOpCbs.innerHTML = '';
+                    [...new Set(operators.map(o => o.username))].forEach(op => {
+                        adminOpCbs.innerHTML += `<label class="flex items-center gap-2 cursor-pointer bg-white px-3 py-2 rounded-lg border border-stone-200 shadow-sm"><input type="checkbox" value="${op}" class="admin-op-cb w-4 h-4 text-amber-500 rounded" checked><span class="text-sm font-medium text-stone-700">${op}</span></label>`;
+                    });
+                    document.querySelectorAll('.admin-op-cb').forEach(cb => cb.addEventListener('change', () => document.getElementById('btnGenerateReport').click()));
+                } else {
+                    hideElement(DOM.btnOpenOperatorsView);
+                    hideElement(DOM.btnOpenImportExcel);
+                    hideElement(document.getElementById('adminOperatorFilter'));
+                }
+
+                showElement(DOM.btnOpenReport);
+                const btnTabExpenses = document.getElementById('btnTabExpenses');
+                if (loggedInRole === 'beautician') { hideElement(btnTabExpenses); if (currentReportTab === 'expenses') switchReportTab('commission'); }
+                else showElement(btnTabExpenses);
+                
+                if (loggedInRole === 'admin') showElement(document.getElementById('btnOpenAdjust'));
+                else hideElement(document.getElementById('btnOpenAdjust'));
+            } else {
+                DOM.authStatusArea.innerHTML = `<button id="btnOpenBeauticianLogin" class="flex items-center gap-1 bg-stone-100 text-stone-600 hover:bg-stone-200 px-3 py-2 rounded-lg text-sm font-medium transition"><i class="ph ph-user text-lg"></i><span class="hidden sm:inline">員工登入</span></button>`;
+                document.getElementById('btnOpenBeauticianLogin').addEventListener('click', () => {
+                    document.getElementById('loginUser').value = ''; document.getElementById('loginPwd').value = '';
+                    openModal('modalLogin');
+                });
+                hideElement(DOM.btnAddMemberView); hideElement(DOM.btnOpenReport); hideElement(DOM.btnOpenOperatorsView); hideElement(DOM.btnOpenImportExcel);
+                hideElement(document.getElementById('adminOperatorFilter')); showElement(DOM.noticeNotLoggedIn);
+                authRequiredElements.forEach(el => hideElement(el));
+            }
+            if (currentActiveViewId === 'list') renderMembers();
+        }
+
+        const inputUser = document.getElementById('loginUser'), clearUser = document.getElementById('btnClearUser');
+        const inputPwd = document.getElementById('loginPwd'), clearPwd = document.getElementById('btnClearPwd');
+        inputUser.addEventListener('input', () => { clearUser.style.display = inputUser.value ? 'block' : 'none'; });
+        clearUser.addEventListener('click', () => { inputUser.value = ''; clearUser.style.display = 'none'; inputUser.focus(); });
+        inputPwd.addEventListener('input', () => { clearPwd.style.display = inputPwd.value ? 'block' : 'none'; });
+        clearPwd.addEventListener('click', () => { inputPwd.value = ''; clearPwd.style.display = 'none'; inputPwd.focus(); });
+
+        document.getElementById('btnSubmitLogin').addEventListener('click', () => {
+            const user = document.getElementById('loginUser').value.trim();
+            const pwd = document.getElementById('loginPwd').value;
+            const matchedOps = operators.filter(o => (o.username || '').toLowerCase() === user.toLowerCase());
+            
+            if (matchedOps.length > 0) {
+                const validOp = matchedOps.find(o => String(o.password) === pwd && o.status === 'active');
+                if (validOp) {
+                    // 權限檢查：非最高管理者只能登入屬於目前網域/分店的帳號
+                    const opStoreCode = normalizeGroupToStore(validOp.group);
+                    if (validOp.role !== 'admin' && opStoreCode !== STORE_ID) {
+                        return showError('errLogin', '此帳號不屬於目前分店網址，請確認登入網址是否正確');
+                    }
+                    loggedInBeautician = validOp.username;
+                    loggedInRole = validOp.role;
+                    loggedInGroup = validOp.group || 'default';
+                    closeModal('modalLogin'); updateRBACUI(); switchView('list');
+                    return;
+                }
+                if (matchedOps.find(o => String(o.password) === pwd && o.status === 'disabled')) {
+                    return showError('errLogin', '此帳號已被停用，請聯絡最高管理者');
+                }
+            }
+            if (user === 'Jerry' && pwd === '7310168888') {
+                loggedInBeautician = 'Jerry'; loggedInRole = 'admin'; loggedInGroup = '總部';
+                closeModal('modalLogin'); updateRBACUI(); switchView('list');
+                return;
+            }
+            showError('errLogin', '找不到此帳號，或帳號密碼不正確');
+        });
+
+        document.getElementById('btnCancelLogin').addEventListener('click', () => { closeModal('modalLogin'); switchView('consultation'); });
+
+        function calculateDepositBonus(count) {
+            let bonus = 0, c = count;
+            if (c > 15) { bonus += (c - 15) * 500; c = 15; }
+            if (c > 8) { bonus += (c - 8) * 400; c = 8; }
+            if (c > 3) { bonus += (c - 3) * 300; c = 3; }
+            if (c > 0) { bonus += c * 200; }
+            return bonus;
+        }
+
+        function fetchData() {
+            if (!currentUser) return;
+            try {
+                onSnapshot(getStoreColRef('beauty_members'), (snapshot) => {
+                    members = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    mergeData();
+                }, (err) => console.error("Members snapshot error:", err));
+
+                onSnapshot(getStoreColRef('beauty_transactions'), (snapshot) => {
+                    transactions = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    mergeData();
+                }, (err) => console.error("Transactions snapshot error:", err));
+
+                onSnapshot(getStoreColRef('beauty_consultations'), (snapshot) => {
+                    consultations = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    mergeData();
+                }, (err) => console.error("Consultations snapshot error:", err));
+
+                onSnapshot(getStoreColRef('beauty_expenses'), (snapshot) => {
+                    expenses = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    if (currentActiveViewId === 'report' && currentReportTab === 'expenses') renderExpensesList();
+                }, (err) => console.error("Expenses snapshot error:", err));
+
+                onSnapshot(getOperatorsColRef(), (snapshot) => {
+                    operators = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    if (snapshot.empty && !window._isSeedingOperators) {
+                        window._isSeedingOperators = true;
+                        const defaults = [
+                            { username: "Jerry", password: "7310168888", role: "admin", commission: 100, status: "active", group: "總部" },
+                            { username: "Larmo", password: "8888", role: "owner", commission: 100, status: "active", group: "LARMO" },
+                            { username: "Boss", password: "1234", role: "owner", commission: 0, status: "active", group: "一店" },
+                            { username: "小Q", password: "9999", role: "beautician", commission: 40, status: "active", group: "一店" },
+                            { username: "ice", password: "8888", role: "owner", commission: 100, status: "active", group: "米啦" },
+                            { username: "vicky", password: "8888", role: "owner", commission: 100, status: "active", group: "米啦" }
+                        ];
+                        Promise.all(defaults.map(op => addDoc(getOperatorsColRef(), op))).finally(() => { window._isSeedingOperators = false; });
+                    }
+                    renderOperatorsList();
+                    if (loggedInRole === 'admin') updateRBACUI();
+                }, (err) => console.error("Operators snapshot error:", err));
+            } catch(e) { console.error("Fetch Data Error:", e); }
+        }
+
+        function mergeData() {
+            if (selectedMember) {
+                const updated = members.find(m => m.id === selectedMember.id);
+                if (updated) selectedMember = updated;
+            }
+            if(currentActiveViewId === 'list') renderMembers();
+            if(currentActiveViewId === 'detail') renderMemberDetail();
+            checkReferrerPhoneMatch();
+        }
+
+        async function robustAddDoc(collName, data) { return await addDoc(getStoreColRef(collName), data); }
+        async function robustUpdateMember(memberId, data) { await updateDoc(getStoreDocRef('beauty_members', memberId), data); }
+
+        function switchView(view) {
+            currentActiveViewId = view;
+            if (clockInterval) { clearInterval(clockInterval); clockInterval = null; }
+            hideElement(DOM.viewList); hideElement(DOM.viewDetail); hideElement(DOM.viewConsultation); hideElement(DOM.viewReport);
+            
+            if (view === 'list') {
+                showElement(DOM.viewList); hideElement(DOM.btnBack);
+                if (loggedInRole) showElement(DOM.btnAddMemberView);
+                showElement(DOM.btnOpenConsultationView); showElement(DOM.btnOpenReport);
+                selectedMember = null; renderMembers();
+            } else if (view === 'detail') {
+                showElement(DOM.viewDetail); showElement(DOM.btnBack);
+                hideElement(DOM.btnAddMemberView); hideElement(DOM.btnOpenConsultationView); hideElement(DOM.btnOpenReport);
+                renderMemberDetail();
+            } else if (view === 'consultation') {
+                showElement(DOM.viewConsultation);
+                if (loggedInBeautician) showElement(DOM.btnBack); else hideElement(DOM.btnBack);
+                hideElement(DOM.btnAddMemberView); hideElement(DOM.btnOpenConsultationView); hideElement(DOM.btnOpenReport);
+                setTimeout(initConsultationPad, 100);
+                const updateClock = () => {
+                    const now = new Date();
+                    const el = document.getElementById('consultDisplayDate');
+                    if(el) el.textContent = `${now.getFullYear()}/${String(now.getMonth()+1).padStart(2,'0')}/${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+                };
+                updateClock(); clockInterval = setInterval(updateClock, 1000); 
+            } else if (view === 'report') {
+                showElement(DOM.viewReport); showElement(DOM.btnBack);
+                hideElement(DOM.btnAddMemberView); hideElement(DOM.btnOpenConsultationView); hideElement(DOM.btnOpenReport);
+                document.getElementById('btnThisMonth').click();
+                setTimeout(() => document.getElementById('btnGenerateReport').click(), 50);
+                switchReportTab('commission'); 
+            }
+        }
+
+        function switchReportTab(tab) {
+            currentReportTab = tab;
+            const btnComm = document.getElementById('btnTabCommission'), btnExp = document.getElementById('btnTabExpenses');
+            const contentComm = document.getElementById('tabCommissionContent'), contentExp = document.getElementById('tabExpensesContent');
+            if (tab === 'commission') {
+                btnComm.className = "flex-1 sm:flex-none px-4 py-2 text-sm font-medium rounded-lg bg-white shadow text-stone-800";
+                btnExp.className = "flex-1 sm:flex-none px-4 py-2 text-sm font-medium rounded-lg text-stone-500 hover:text-stone-700";
+                showElement(contentComm); hideElement(contentExp);
+            } else {
+                if (loggedInRole === 'beautician') return;
+                btnExp.className = "flex-1 sm:flex-none px-4 py-2 text-sm font-medium rounded-lg bg-white shadow text-stone-800";
+                btnComm.className = "flex-1 sm:flex-none px-4 py-2 text-sm font-medium rounded-lg text-stone-500 hover:text-stone-700";
+                showElement(contentExp); hideElement(contentComm); renderExpensesList(); 
+            }
+        }
+
+        const inputReferrerPhone = document.getElementById('consultReferrerPhone');
+        const referrerResultEl = document.getElementById('referrerCheckResult');
+        function checkReferrerPhoneMatch() {
+            if (!inputReferrerPhone || !referrerResultEl) return;
+            let val = inputReferrerPhone.value.trim().replace(/\D/g, '');
+            if (val.length === 10) {
+                const matchedMember = members.find(m => m.phone === val);
+                if (matchedMember) {
+                    referrerResultEl.textContent = `✓ 推薦人：${matchedMember.name || '已找到會員'}`;
+                    referrerResultEl.className = 'text-xs font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 border border-emerald-300';
+                } else {
+                    referrerResultEl.textContent = `✕ 無此會員`;
+                    referrerResultEl.className = 'text-xs font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-700 border border-rose-300';
+                }
+            } else if (val.length > 0) {
+                referrerResultEl.textContent = `請輸入完整10碼 (已輸入${val.length}碼)`;
+                referrerResultEl.className = 'text-xs font-medium px-2 py-0.5 rounded bg-amber-100 text-amber-800';
+            } else {
+                referrerResultEl.textContent = ''; referrerResultEl.className = 'text-xs font-bold px-2 py-0.5 rounded transition';
+            }
+        }
+        if (inputReferrerPhone) inputReferrerPhone.addEventListener('input', checkReferrerPhoneMatch);
+
+        document.getElementById('btnSubmitAddMember').addEventListener('click', async () => {
+            if (isProcessing) return;
+            hideElement(document.getElementById('errAddMember'));
+            const name = document.getElementById('newMemName').value.trim();
+            let phoneStr = document.getElementById('newMemPhone').value.trim().replace(/\D/g, '');
+            const birthday = document.getElementById('newMemBirthday').value;
+            const area = document.getElementById('newMemArea').value.trim();
+            if (!name || !phoneStr) return showError('errAddMember', '會員姓名與聯絡電話為必填欄位');
+            const exist = members.find(m => m.phone === phoneStr);
+            if (exist) {
+                return openCustomDialog({ title: "會員已存在", message: `電話號碼 <span class="font-bold text-blue-600">${phoneStr}</span> 已經註冊過！`, confirmText: "前往查看", cancelText: "取消", onConfirm: () => { closeModal('modalAddMember'); selectedMember = exist; switchView('detail'); } });
+            }
+            setProcessing('btnSubmitAddMember', '建立中...');
+            try {
+                await robustAddDoc('beauty_members', { name, phone: phoneStr, birthday, area, balance: 0, bonusBalance: 0, points: 0, referredTotalConsume: 0, rewardGrantedTotal: 0, createdAt: Date.now(), createdBy: loggedInBeautician || 'System' });
+                closeModal('modalAddMember'); DOM.searchInput.value = phoneStr; renderMembers();
+            } catch (err) { showError('errAddMember', '建立失敗: ' + err.message); }
+            clearProcessing('btnSubmitAddMember');
+        });
+
+        function renderMembers() {
+            const rawTerm = DOM.searchInput.value.trim().toLowerCase();
+            DOM.memberList.innerHTML = '';
+            const terms = rawTerm.split(/\s+/).filter(t => t);
+            const filtered = members.filter(m => {
+                if (terms.length === 0) return true;
+                const searchSpace = `${m.name || ''} ${m.phone || ''} ${m.birthday || ''} ${(m.balance || 0) + (m.bonusBalance || 0)}`.toLowerCase();
+                return terms.every(t => searchSpace.includes(t));
+            }).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+            if (filtered.length === 0) {
+                DOM.emptyListState.innerHTML = `<i class="ph ph-users text-5xl text-stone-300 mb-3"></i><p>查無符合條件的會員紀錄</p>`;
+                showElement(DOM.emptyListState);
+            } else {
+                hideElement(DOM.emptyListState);
+                filtered.forEach(m => {
+                    const li = document.createElement('li');
+                    li.className = "p-4 sm:p-5 hover:bg-pink-50/50 cursor-pointer transition flex items-center justify-between group";
+                    const safeName = m.name || '未知名稱';
+                    li.innerHTML = `
+                        <div class="flex items-center gap-4 min-w-0">
+                            <div class="shrink-0 w-12 h-12 bg-gradient-to-br from-pink-100 to-purple-100 rounded-full flex items-center justify-center text-pink-700 font-bold text-lg shadow-inner">${safeName.charAt(0)}</div>
+                            <div class="min-w-0">
+                                <h3 class="font-bold text-stone-800 text-lg group-hover:text-pink-700 transition truncate">${safeName}</h3>
+                                <div class="text-xs sm:text-sm text-stone-500 flex flex-wrap gap-x-2 gap-y-1 mt-0.5">
+                                    <span class="font-mono">${m.phone || '無電話'}</span>
+                                    ${m.birthday ? `<span class="bg-stone-100 px-1.5 py-0.5 rounded text-stone-600"><i class="ph ph-cake"></i> ${m.birthday}</span>` : ''}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0 ml-2">
+                            <div class="text-xs text-stone-500 mb-0.5">總儲值餘額</div>
+                            <div class="font-bold text-base sm:text-lg text-stone-800">$${formatNumber((m.balance || 0) + (m.bonusBalance || 0))}</div>
+                        </div>
+                    `;
+                    li.addEventListener('click', () => { selectedMember = m; switchView('detail'); });
+                    DOM.memberList.appendChild(li);
+                });
+            }
+        }
+
+        function renderMemberDetail() {
+            if (!selectedMember) return;
+            document.getElementById('detailAvatar').textContent = (selectedMember.name || '?').charAt(0);
+            document.getElementById('detailName').textContent = selectedMember.name || '未知名稱';
+            document.getElementById('detailPhone').textContent = selectedMember.phone || '無電話';
+            document.getElementById('detailBirthday').innerHTML = `<i class="ph ph-cake"></i> ${selectedMember.birthday || '未填寫'}`;
+            document.getElementById('detailArea').innerHTML = `<i class="ph ph-map-pin"></i> ${selectedMember.area || '未填寫'}`;
+            document.getElementById('valBalance').textContent = `$${formatNumber(selectedMember.balance)}`;
+            document.getElementById('valBonus').textContent = `$${formatNumber(selectedMember.bonusBalance)}`;
+            document.getElementById('valPoints').textContent = selectedMember.points || 0;
+            document.getElementById('valBrightening').textContent = selectedMember.brighteningSessions || 0;
+
+            const btnConvert = document.getElementById('btnConvertPoints');
+            if ((selectedMember.points || 0) >= 5 && loggedInBeautician) {
+                btnConvert.classList.remove('hidden');
+                document.getElementById('convCurrent').textContent = selectedMember.points;
+                document.getElementById('convAfter').textContent = selectedMember.points - 5;
+            } else btnConvert.classList.add('hidden');
+
+            const consultListEl = document.getElementById('memberConsultationList');
+            const memberConsults = consultations.filter(c => c.phone === selectedMember.phone).sort((a,b) => b.timestamp - a.timestamp);
+            consultListEl.innerHTML = memberConsults.length === 0 ? '<div class="text-stone-400 text-center py-4">尚無顧客諮詢表紀錄</div>' : memberConsults.map(c => `
+                <div class="py-4 first:pt-0 last:pb-0">
+                    <div class="text-xs font-bold text-purple-600 mb-2">${formatDate(c.timestamp)} 填寫存檔 ${c.referrerPhone ? `<span class="ml-2 bg-amber-100 text-amber-800 px-2 py-0.5 rounded">推薦人：${c.referrerPhone}</span>` : ''}</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-stone-600">
+                        <div><span class="text-stone-400 text-xs block mb-0.5">除毛部位需求</span><span class="font-medium text-stone-800">${(c.areas || []).join(', ') || '無'}</span></div>
+                        <div><span class="text-stone-400 text-xs block mb-0.5">性別</span><span class="font-medium text-stone-800">${c.gender || '無'}</span></div>
+                    </div>
+                    <div class="mt-4"><span class="text-stone-400 text-xs block mb-1">顧客親筆同意聲明簽署：</span><img src="${c.signature}" class="h-16 border border-stone-200 rounded-lg bg-white shadow-sm" /></div>
+                </div>
+            `).join('');
+
+            const txListEl = document.getElementById('transactionList');
+            txListEl.innerHTML = '';
+            const memberTx = transactions.filter(t => t.memberId === selectedMember.id).sort((a, b) => b.timestamp - a.timestamp);
+            if (memberTx.length === 0) showElement(document.getElementById('emptyTxState'));
+            else {
+                hideElement(document.getElementById('emptyTxState'));
+                memberTx.forEach(tx => {
+                    const tr = document.createElement('tr'); tr.className = "hover:bg-stone-50/50 transition";
+                    let consumeAmt = parseFloat(tx.consumeAmount || 0), depositAmt = parseFloat(tx.depositAmount || 0);
+                    const isJerry = loggedInRole === 'admin';
+                    tr.innerHTML = `
+                        <td class="p-4 text-stone-500 whitespace-nowrap">${formatDate(tx.timestamp)}</td>
+                        <td class="p-4"><span class="font-medium text-stone-700">${tx.operator || '系統'}</span></td>
+                        <td class="p-4 font-bold text-rose-600">${consumeAmt > 0 ? '$' + formatNumber(consumeAmt) : '-'}</td>
+                        <td class="p-4 font-bold text-emerald-600">${depositAmt > 0 ? '$' + formatNumber(depositAmt) : '-'}</td>
+                        <td class="p-4 font-bold text-emerald-600">${tx.bonusChange > 0 ? '$' + formatNumber(tx.bonusChange) : '-'}</td>
+                        <td class="p-4 text-right font-bold text-stone-800 bg-stone-50">$${formatNumber(tx.newBalance)}</td>
+                        <td class="p-4 max-w-[200px]">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2 truncate">${tx.signature ? `<img src="${tx.signature}" class="h-8 rounded bg-white border border-stone-200" />` : ''}<span class="text-xs text-stone-400 truncate" title="${tx.remark || ''}">${tx.remark || '無備註'}</span></div>
+                                ${isJerry ? `<div class="flex shrink-0"><button class="btn-edit-tx ml-1 text-xs bg-amber-100 text-amber-800 px-2 py-1 rounded font-bold" data-id="${tx.id}">修改</button><button class="btn-delete-tx ml-1 text-xs bg-rose-100 text-rose-800 px-2 py-1 rounded font-bold" data-id="${tx.id}">刪除</button></div>` : ''}
+                            </div>
+                        </td>
+                    `;
+                    if (isJerry) {
+                        tr.querySelector('.btn-edit-tx').addEventListener('click', (e) => openEditTxModal(e.currentTarget.getAttribute('data-id')));
+                        tr.querySelector('.btn-delete-tx').addEventListener('click', (e) => window.deleteTransaction(e.currentTarget.getAttribute('data-id')));
+                    }
+                    txListEl.appendChild(tr);
+                });
+            }
+        }
+
+        function calculateServicePoints(deductedStoredValue) {
+            if (deductedStoredValue <= 0) return { points: 0, areasList: [], hasDeduct: false };
+            const checkedBoxes = Array.from(document.querySelectorAll('input[name="txServiceArea"]:checked'));
+            let normalCount = 0, hasVIO = false;
+            checkedBoxes.forEach(cb => {
+                if (cb.getAttribute('data-vio') === 'true' || ['V', 'I', 'O', 'VIO私密處'].includes(cb.value)) hasVIO = true;
+                else normalCount += 1;
+            });
+            let totalPts = normalCount + (hasVIO ? 1 : 0);
+            if (totalPts === 0) totalPts = 1;
+            return { points: totalPts, areasList: checkedBoxes.map(cb => cb.value), hasDeduct: true };
+        }
+
+        function calcUnifiedPreview() {
+            if (!selectedMember) return;
+            const consumeTotal = parseFloat(document.getElementById('txConsumeTotal').value) || 0;
+            const depositPrincipal = parseFloat(document.getElementById('txAmount').value) || 0;
+            const depositBonus = parseFloat(document.getElementById('txBonus').value) || 0;
+            const totalAvailable = (selectedMember.balance || 0) + (selectedMember.bonusBalance || 0) + depositPrincipal + depositBonus;
+            let deduct = Math.min(consumeTotal, totalAvailable);
+            let shortfall = Math.max(0, consumeTotal - totalAvailable);
+
+            document.getElementById('lblTotalAvailable').textContent = `$${formatNumber(totalAvailable)}`;
+            document.getElementById('lblDeductBalance').textContent = `-$${formatNumber(deduct)}`;
+            document.getElementById('lblRemainingBalance').textContent = `$${formatNumber(totalAvailable - deduct)}`;
+
+            const ptCalc = calculateServicePoints(deduct);
+            const ptsInput = document.getElementById('txPoints'), ruleBadge = document.getElementById('lblTxAreaPointsRule');
+            if (deduct > 0) {
+                ptsInput.value = ptCalc.points; ptsInput.disabled = false;
+                ruleBadge.textContent = `有扣儲值金，預計贈送 ${ptCalc.points} 點`;
+                ruleBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded bg-amber-200 text-amber-900';
+            } else {
+                ptsInput.value = 0; ptsInput.disabled = true;
+                ruleBadge.textContent = '未扣儲值金，不贈送點數';
+                ruleBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded bg-stone-200 text-stone-600';
+            }
+
+            const shortfallSec = document.getElementById('shortfallSection');
+            if (shortfall > 0) { showElement(shortfallSec); document.getElementById('lblShortfallAmount').textContent = `$${formatNumber(shortfall)}`; }
+            else { hideElement(shortfallSec); document.getElementById('txShortfallPaid').value = ''; }
+
+            const isZeroTx = (consumeTotal === 0 && depositPrincipal === 0 && depositBonus === 0);
+            const zeroWarning = document.getElementById('txZeroWarning'), asterisk = document.getElementById('txRemarkAsterisk');
+            if (isZeroTx) { showElement(zeroWarning); showElement(asterisk); } else { hideElement(zeroWarning); hideElement(asterisk); }
+        }
+        ['txConsumeTotal', 'txAmount', 'txBonus'].forEach(id => document.getElementById(id).addEventListener('input', calcUnifiedPreview));
+        document.querySelectorAll('input[name="txServiceArea"]').forEach(cb => cb.addEventListener('change', calcUnifiedPreview));
+
+        function calcBrighteningPreview() {
+            if (!selectedMember) return;
+            const finalCount = (selectedMember.brighteningSessions || 0) + (parseInt(document.getElementById('txBrighteningAdd').value) || 0) - (parseInt(document.getElementById('txBrighteningUse').value) || 0);
+            const lbl = document.getElementById('lblAfterBrightening');
+            lbl.textContent = finalCount;
+            lbl.className = finalCount < 0 ? 'font-bold text-rose-600 text-sm' : 'font-bold text-cyan-700 text-sm';
+        }
+        document.getElementById('txBrighteningAdd').addEventListener('input', calcBrighteningPreview);
+        document.getElementById('txBrighteningUse').addEventListener('input', calcBrighteningPreview);
+
+        function updateSignatureVisibility() {
+            const isNoConsume = document.getElementById('chkNoConsumeOnlyDeposit').checked;
+            const isUseQR = document.getElementById('chkUseQRSign').checked;
+            const sigContainer = document.getElementById('signaturePadContainer'), btnClear = document.getElementById('btnClearSignature'), btnSubmit = document.getElementById('btnSubmitTx');
+            if (isNoConsume) { sigContainer.classList.add('hidden'); btnClear.classList.add('hidden'); btnSubmit.innerHTML = '確認儲值並存檔'; }
+            else if (isUseQR) { sigContainer.classList.add('hidden'); btnClear.classList.add('hidden'); btnSubmit.innerHTML = '<i class="ph ph-qr-code text-lg"></i> 結帳並產生簽名 QR'; }
+            else { sigContainer.classList.remove('hidden'); btnClear.classList.remove('hidden'); btnSubmit.innerHTML = '確認簽名並送出'; setTimeout(initSignaturePad, 50); }
+        }
+        document.getElementById('chkNoConsumeOnlyDeposit').addEventListener('change', (e) => { if (e.target.checked) document.getElementById('chkUseQRSign').checked = false; updateSignatureVisibility(); });
+        document.getElementById('chkUseQRSign').addEventListener('change', (e) => { if (e.target.checked) document.getElementById('chkNoConsumeOnlyDeposit').checked = false; updateSignatureVisibility(); });
+
+        function setupSignaturePad(canvasId) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return null;
+            const ctx = canvas.getContext('2d');
+            let isDrawing = false;
+            const resizeCanvas = () => {
+                const rect = canvas.parentElement.getBoundingClientRect();
+                canvas.width = rect.width || 320; canvas.height = canvas.offsetHeight || 200;
+                ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.strokeStyle = '#000000';
+            };
+            const getPos = (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                return { x: (clientX - rect.left) * (canvas.width / rect.width), y: (clientY - rect.top) * (canvas.height / rect.height) };
+            };
+            const startDraw = (e) => { isDrawing = true; draw(e); };
+            const endDraw = () => { isDrawing = false; ctx.beginPath(); };
+            const draw = (e) => {
+                if (!isDrawing) return; e.preventDefault();
+                const pos = getPos(e); ctx.lineTo(pos.x, pos.y); ctx.stroke(); ctx.beginPath(); ctx.moveTo(pos.x, pos.y);
+            };
+            canvas.addEventListener('mousedown', startDraw); canvas.addEventListener('mousemove', draw); canvas.addEventListener('mouseup', endDraw); canvas.addEventListener('mouseout', endDraw);
+            canvas.addEventListener('touchstart', startDraw, {passive: false}); canvas.addEventListener('touchmove', draw, {passive: false}); canvas.addEventListener('touchend', endDraw);
+            return {
+                clear: () => { ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.beginPath(); },
+                init: () => { resizeCanvas(); ctx.clearRect(0, 0, canvas.width, canvas.height); },
+                isEmpty: () => !Array.from(ctx.getImageData(0, 0, canvas.width, canvas.height).data).some(p => p !== 0),
+                getData: () => canvas.toDataURL('image/png')
+            };
+        }
+
+        const txPad = setupSignaturePad('signaturePad'), consultPad = setupSignaturePad('padConsultation'), clientSignPad = setupSignaturePad('clientSignaturePad');
+        function initSignaturePad() { if(txPad) txPad.init(); }
+        function initConsultationPad() { if(consultPad) consultPad.init(); }
+        document.getElementById('btnClearSignature').addEventListener('click', () => { if(txPad) txPad.clear(); });
+        document.getElementById('btnClearConsultPad').addEventListener('click', () => { if(consultPad) consultPad.clear(); });
+        document.getElementById('btnClearClientSign').addEventListener('click', () => { if(clientSignPad) clientSignPad.clear(); });
+
+        (function initBirthdayDropdowns() {
+            const yEl = document.getElementById('consultYear'), mEl = document.getElementById('consultMonth'), dEl = document.getElementById('consultDay');
+            for (let y = 2026; y >= 1950; y--) yEl.innerHTML += `<option value="${y}">${y}年</option>`;
+            for (let m = 1; m <= 12; m++) mEl.innerHTML += `<option value="${m}">${m}月</option>`;
+            for (let d = 1; d <= 31; d++) dEl.innerHTML += `<option value="${d}">${d}日</option>`;
+        })();
+
+        async function executeTransaction(payload) {
+            const newBalance = (selectedMember.balance || 0) + (payload.amountChange || 0);
+            const newBonus = (selectedMember.bonusBalance || 0) + (payload.bonusChange || 0);
+            const newPoints = (selectedMember.points || 0) + (payload.pointsChange || 0);
+            const newBrightening = (selectedMember.brighteningSessions || 0) + (payload.brighteningChange || 0);
+            await robustAddDoc('beauty_transactions', {
+                memberId: selectedMember.id, type: payload.type, consumeAmount: payload.consumeAmount || 0, depositAmount: payload.depositAmount || 0,
+                amountChange: payload.amountChange || 0, bonusChange: payload.bonusChange || 0, pointsChange: payload.pointsChange || 0, brighteningChange: payload.brighteningChange || 0,
+                remark: payload.remark || '', signature: payload.signature || null, timestamp: payload.timestamp || Date.now(),
+                previousBalance: selectedMember.balance || 0, previousBonus: selectedMember.bonusBalance || 0, newBalance, newBonus,
+                operator: loggedInBeautician || '系統', audited: false, payMethod: payload.payMethod || '現金', shortfallPaid: payload.shortfallPaid || 0, referrerPhone: selectedMember.referrerPhone || ''
+            });
+            await robustUpdateMember(selectedMember.id, { balance: newBalance, bonusBalance: newBonus, points: newPoints, brighteningSessions: newBrightening });
+        }
+
+        function updatePointsConfirmModalTotal() {
+            if (!selectedMember) return;
+            document.getElementById('pointsConfirmAfterTotal').textContent = (selectedMember.points || 0) + (parseInt(document.getElementById('confirmPointsInput').value) || 0);
+        }
+        document.getElementById('btnPointsMinus').addEventListener('click', () => { const i = document.getElementById('confirmPointsInput'); i.value = Math.max(0, (parseInt(i.value)||0) - 1); updatePointsConfirmModalTotal(); });
+        document.getElementById('btnPointsPlus').addEventListener('click', () => { const i = document.getElementById('confirmPointsInput'); i.value = (parseInt(i.value)||0) + 1; updatePointsConfirmModalTotal(); });
+        document.getElementById('confirmPointsInput').addEventListener('input', updatePointsConfirmModalTotal);
+
+        document.getElementById('btnSubmitTx').addEventListener('click', async () => {
+            if (isProcessing || !loggedInBeautician) return;
+            hideElement(document.getElementById('errTx'));
+            const consumeTotal = parseFloat(document.getElementById('txConsumeTotal').value) || 0;
+            const depositPrincipal = parseFloat(document.getElementById('txAmount').value) || 0;
+            const depositBonus = parseFloat(document.getElementById('txBonus').value) || 0;
+            const addBrightening = parseInt(document.getElementById('txBrighteningAdd').value) || 0;
+            const useBrightening = parseInt(document.getElementById('txBrighteningUse').value) || 0;
+            const payMethod = document.getElementById('txPaymentMethod').value;
+            const noSignatureMode = document.getElementById('chkNoConsumeOnlyDeposit').checked;
+            const useQRMode = document.getElementById('chkUseQRSign').checked;
+            const shortfallPaid = parseFloat(document.getElementById('txShortfallPaid').value) || 0;
+            const customRemark = document.getElementById('txRemark').value.trim();
+            const customDateStr = document.getElementById('txCustomDate').value;
+            const finalTimestamp = customDateStr ? new Date(customDateStr).getTime() : Date.now();
+
+            if (consumeTotal === 0 && depositPrincipal === 0 && depositBonus === 0 && !customRemark) return showError('errTx', '0元結帳請務必於上方填寫結帳備註原因');
+            if (!noSignatureMode && !useQRMode && txPad.isEmpty()) return showError('errTx', '必須請顧客完成簽名，或勾選產生一次性 QR');
+            if (noSignatureMode && consumeTotal > 0) return showError('errTx', '有消費扣款時，必須由顧客簽名確認！');
+
+            const currentTotal = (selectedMember.balance || 0) + (selectedMember.bonusBalance || 0) + depositPrincipal + depositBonus;
+            let deduct = Math.min(consumeTotal, currentTotal);
+            let shortfall = Math.max(0, consumeTotal - currentTotal);
+            if (shortfall > 0 && shortfallPaid !== shortfall) return showError('errTx', `請正確收取差額，尚欠 $${formatNumber(shortfall)}`);
+
+            let deductBonus = Math.min((selectedMember.bonusBalance || 0) + depositBonus, deduct);
+            let deductBalance = deduct - deductBonus;
+            const checkedAreas = Array.from(document.querySelectorAll('input[name="txServiceArea"]:checked')).map(cb => cb.value);
+
+            pendingCheckoutData = {
+                consumeTotal, depositPrincipal, depositBonus, deduct, shortfall, shortfallPaid,
+                netAmountChange: depositPrincipal - deductBalance, netBonusChange: depositBonus - deductBonus,
+                addBrightening, useBrightening, brighteningChange: addBrightening - useBrightening,
+                payMethod, noSignatureMode, useQRMode, customRemark, finalTimestamp, checkedAreas,
+                pointsChange: deduct > 0 ? (parseFloat(document.getElementById('txPoints').value) || 0) : 0
+            };
+
+            if (deduct > 0) {
+                document.getElementById('pointsConfirmAreas').textContent = checkedAreas.length > 0 ? checkedAreas.join('、') : '未勾選部位 (預設1點)';
+                document.getElementById('confirmPointsInput').value = pendingCheckoutData.pointsChange;
+                updatePointsConfirmModalTotal();
+                openModal('modalPointsConfirm');
+            } else {
+                pendingCheckoutData.pointsChange = 0;
+                await proceedAfterPointsConfirmed();
+            }
+        });
+
+        document.getElementById('btnConfirmPointsProceed').addEventListener('click', async () => {
+            if (!pendingCheckoutData) return;
+            pendingCheckoutData.pointsChange = Math.max(0, parseInt(document.getElementById('confirmPointsInput').value) || 0);
+            closeModal('modalPointsConfirm');
+            await proceedAfterPointsConfirmed();
+        });
+
+        async function proceedAfterPointsConfirmed() {
+            const d = pendingCheckoutData;
+            if (!d || !selectedMember) return;
+            const itemsSummary = [d.checkedAreas.length ? `除毛部位(${d.checkedAreas.join('/')})` : '', d.depositPrincipal > 0 ? `儲值$${formatNumber(d.depositPrincipal)}` : '', d.customRemark].filter(Boolean).join('、') || '一般結帳作業';
+            const payMethodSummary = [d.deduct > 0 ? `扣儲值$${formatNumber(d.deduct)}` : '', d.shortfall > 0 ? `${d.payMethod}補差額$${formatNumber(d.shortfall)}` : '', d.depositPrincipal > 0 ? `${d.payMethod}儲值$${formatNumber(d.depositPrincipal)}` : ''].filter(Boolean).join(' + ') || d.payMethod;
+            const pointsSummary = d.deduct > 0 ? `本次贈送 +${d.pointsChange} 點` : `未扣儲值金無贈點`;
+            const finalRemark = `${itemsSummary} | ${payMethodSummary}${d.pointsChange > 0 ? ` | 贈點:${d.pointsChange}` : ''}`;
+
+            if (!d.noSignatureMode && d.useQRMode) {
+                setProcessing('btnSubmitTx', '產生一次性 QR 中...');
+                try {
+                    const sessionDoc = await robustAddDoc('beauty_qr_sessions', {
+                        memberId: selectedMember.id, memberName: selectedMember.name || '會員', itemsSummary, consumeTotal: d.consumeTotal,
+                        depositPrincipal: d.depositPrincipal, depositBonus: d.depositBonus, payMethodSummary, pointsSummary,
+                        finalTotalBalance: (selectedMember.balance || 0) + d.netAmountChange + (selectedMember.bonusBalance || 0) + d.netBonusChange,
+                        status: 'pending', createdAt: Date.now(), operator: loggedInBeautician || '系統'
+                    });
+                    activeQRSessionId = sessionDoc.id;
+                    // QR URL 自動帶入目前分店代碼
+                    const storeQuery = STORE_ID !== 'default' ? `store=${encodeURIComponent(STORE_ID)}&` : '';
+                    const qrUrl = `${window.location.origin}${window.location.pathname}?${storeQuery}qr_sign=${activeQRSessionId}`;
+
+                    document.getElementById('qrSummaryItems').textContent = itemsSummary;
+                    document.getElementById('qrSummaryAmount').textContent = `消費 $${formatNumber(d.consumeTotal)}` + (d.depositPrincipal > 0 ? ` / 儲值 $${formatNumber(d.depositPrincipal)}` : '');
+                    document.getElementById('qrSummaryMethod').textContent = payMethodSummary;
+                    document.getElementById('qrSummaryPoints').textContent = pointsSummary;
+                    const qrContainer = document.getElementById('qrcodeContainer'); qrContainer.innerHTML = '';
+                    new QRCode(qrContainer, { text: qrUrl, width: 200, height: 200, colorDark: "#1c1917", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M });
+                    openModal('modalQRSign');
+
+                    if (activeQRUnsubscribe) activeQRUnsubscribe();
+                    const sigQuery = query(getStoreColRef('beauty_qr_signatures'), where('sessionId', '==', activeQRSessionId));
+                    activeQRUnsubscribe = onSnapshot(sigQuery, async (snap) => {
+                        if (snap.empty) return;
+                        const sigDoc = snap.docs[0].data();
+                        if (sigDoc && sigDoc.signature) {
+                            if (activeQRUnsubscribe) { activeQRUnsubscribe(); activeQRUnsubscribe = null; }
+                            await updateDoc(getStoreDocRef('beauty_qr_sessions', activeQRSessionId), { status: 'completed' });
+                            await executeTransaction({ type: 'unified', consumeAmount: d.consumeTotal, depositAmount: d.depositPrincipal, amountChange: d.netAmountChange, bonusChange: d.netBonusChange, pointsChange: d.pointsChange, brighteningChange: d.brighteningChange, signature: sigDoc.signature, remark: finalRemark, payMethod: d.payMethod, shortfallPaid: d.shortfallPaid, timestamp: d.finalTimestamp });
+                            closeModal('modalQRSign'); closeModal('modalTransaction'); pendingCheckoutData = null; activeQRSessionId = null;
+                            openCustomDialog({ title: "顧客已完成電子簽名", message: `已收到 <span class="font-bold text-pink-600">${selectedMember.name}</span> 的電子簽名，結帳資料已存檔！`, confirmText: "太棒了", cancelText: false });
+                        }
+                    });
+                } catch (err) { showError('errTx', '產生 QR 失敗: ' + err.message); }
+                clearProcessing('btnSubmitTx'); return;
+            }
+
+            setProcessing('btnSubmitTx', '處理中...');
+            try {
+                await executeTransaction({ type: 'unified', consumeAmount: d.consumeTotal, depositAmount: d.depositPrincipal, amountChange: d.netAmountChange, bonusChange: d.netBonusChange, pointsChange: d.pointsChange, brighteningChange: d.brighteningChange, signature: d.noSignatureMode ? null : txPad.getData(), remark: finalRemark, payMethod: d.payMethod, shortfallPaid: d.shortfallPaid, timestamp: d.finalTimestamp });
+                closeModal('modalTransaction'); pendingCheckoutData = null;
+            } catch (e) { showError('errTx', '處理失敗: ' + e.message); }
+            clearProcessing('btnSubmitTx');
+        }
+
+        document.getElementById('btnSwitchToLocalSign').addEventListener('click', async () => {
+            if (activeQRUnsubscribe) { activeQRUnsubscribe(); activeQRUnsubscribe = null; }
+            if (activeQRSessionId) { try { await updateDoc(getStoreDocRef('beauty_qr_sessions', activeQRSessionId), { status: 'cancelled' }); } catch(e) {} activeQRSessionId = null; }
+            closeModal('modalQRSign'); document.getElementById('chkUseQRSign').checked = false; updateSignatureVisibility();
+        });
+        document.getElementById('btnCancelQRSession').addEventListener('click', async () => {
+            if (activeQRUnsubscribe) { activeQRUnsubscribe(); activeQRUnsubscribe = null; }
+            if (activeQRSessionId) { try { await updateDoc(getStoreDocRef('beauty_qr_sessions', activeQRSessionId), { status: 'cancelled' }); } catch(e) {} activeQRSessionId = null; }
+            closeModal('modalQRSign');
+        });
+
+        async function initClientRemoteSignFlow(sessionId) {
+            hideElement(document.getElementById('appContent')); showElement(document.getElementById('viewClientSign'));
+            try {
+                const sessionRef = getStoreDocRef('beauty_qr_sessions', sessionId);
+                const snap = await getDoc(sessionRef);
+                if (!snap.exists()) return showClientSignFinalStatus('error', '連結無效', '找不到此筆結帳確認單。');
+                const data = snap.data();
+                if (data.status !== 'pending') return showClientSignFinalStatus('used', '此連結已失效', '此結帳單已完成簽名或已取消。');
+
+                document.getElementById('csMemberName').textContent = data.memberName || '貴賓';
+                document.getElementById('csItems').textContent = data.itemsSummary || '-';
+                document.getElementById('csConsume').textContent = `$${formatNumber(data.consumeTotal || 0)}`;
+                if ((data.depositPrincipal || 0) > 0 || (data.depositBonus || 0) > 0) {
+                    showElement(document.getElementById('csDepositRow'));
+                    document.getElementById('csDeposit').textContent = `本金 $${formatNumber(data.depositPrincipal || 0)} / 贈送 $${formatNumber(data.depositBonus || 0)}`;
+                }
+                document.getElementById('csPaymentMethod').textContent = data.payMethodSummary || '-';
+                document.getElementById('csPointsDetail').textContent = data.pointsSummary || '-';
+                document.getElementById('csFinalBalance').textContent = `$${formatNumber(data.finalTotalBalance || 0)}`;
+                setTimeout(() => { if (clientSignPad) clientSignPad.init(); }, 150);
+
+                document.getElementById('btnSubmitClientSign').onclick = async () => {
+                    if (!clientSignPad || clientSignPad.isEmpty()) return showError('errClientSign', '請先完成親筆簽名');
+                    setProcessing('btnSubmitClientSign', '傳送中...');
+                    try {
+                        await addDoc(getStoreColRef('beauty_qr_signatures'), { sessionId, signature: clientSignPad.getData(), signedAt: Date.now() });
+                        showClientSignFinalStatus('success', '簽名確認完成！', '感謝您的確認，您現在可以關閉此頁面。');
+                    } catch (err) { showError('errClientSign', '送出失敗: ' + err.message); }
+                    clearProcessing('btnSubmitClientSign');
+                };
+            } catch (err) { showClientSignFinalStatus('error', '讀取失敗', '請重新掃描 QR Code。'); }
+        }
+
+        function showClientSignFinalStatus(type, title, desc) {
+            hideElement(document.getElementById('clientSignBody')); showElement(document.getElementById('clientSignStatus'));
+            document.getElementById('csStatusTitle').textContent = title;
+            document.getElementById('csStatusDesc').textContent = desc;
+        }
+
+        document.getElementById('btnSubmitAdjust').addEventListener('click', async () => {
+            if (isProcessing) return;
+            const remark = document.getElementById('adjRemark').value.trim();
+            if(!remark) return showError('errAdjust', '強制調整必須填寫備註原因');
+            setProcessing('btnSubmitAdjust', '寫入中...');
+            try {
+                await executeTransaction({ type: 'adjust', amountChange: parseFloat(document.getElementById('adjAmount').value||0), bonusChange: parseFloat(document.getElementById('adjBonus').value||0), pointsChange: parseFloat(document.getElementById('adjPoints').value||0), brighteningChange: parseFloat(document.getElementById('adjBrightening').value||0), remark: `[系統調整] ${remark}`, payMethod: '系統調整' });
+                closeModal('modalAdjustForm');
+            } catch(e) { showError('errAdjust', '調整失敗: ' + e.message); }
+            clearProcessing('btnSubmitAdjust');
+        });
+
+        document.getElementById('btnVerifyPin').addEventListener('click', () => {
+            if (document.getElementById('adminPin').value === '7310168888') { closeModal('modalAdjustAuth'); setTimeout(() => openModal('modalAdjustForm'), 250); }
+            else showError('errAuth', '最高授權碼錯誤');
+        });
+
+        document.getElementById('btnSubmitConvert').addEventListener('click', async () => {
+            if (isProcessing || !loggedInBeautician) return;
+            if ((selectedMember.points || 0) < 5) return showError('errConvert', '點數不足 5 點');
+            setProcessing('btnSubmitConvert', '兌換中...');
+            try {
+                await executeTransaction({ type: 'convert', bonusChange: 320, pointsChange: -5, remark: '滿額點數兌換：5點轉換為 $320 贈送金', payMethod: '點數兌換' });
+                closeModal('modalConvert');
+            } catch(e) { showError('errConvert', '兌換失敗: ' + e.message); }
+            clearProcessing('btnSubmitConvert');
+        });
+
+        function renderReferrerAuditSection(periodTxs) {
+            const tbody = document.getElementById('referrerAuditTbody'), emptyEl = document.getElementById('emptyReferrerAuditState');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+
+            const consumeTxs = periodTxs
+                .filter(tx => (parseFloat(tx.consumeAmount) || 0) > 0)
+                .sort((a, b) => b.timestamp - a.timestamp);
+
+            if (consumeTxs.length === 0) {
+                showElement(emptyEl);
+                return;
+            }
+            hideElement(emptyEl);
+
+            consumeTxs.forEach(tx => {
+                const member = members.find(m => m.id === tx.memberId);
+                const memberName = member ? member.name : '未知會員';
+                const memberPhone = member ? member.phone : '';
+                
+                const refPhone = tx.referrerPhone || (member ? member.referrerPhone : '') || '';
+                const referrerMember = refPhone ? members.find(m => m.phone === refPhone) : null;
+                const referrerName = referrerMember ? referrerMember.name : (refPhone ? '已記錄電話' : '無推薦人');
+
+                const consumeAmt = parseFloat(tx.consumeAmount) || 0;
+                const refTotalConsume = referrerMember ? (referrerMember.referredTotalConsume || 0) : 0;
+                const rewardTier = getReferralRewardTier(refTotalConsume);
+                const calculatedReward = Math.floor(consumeAmt * rewardTier.rate);
+
+                const isAudited = tx.referrerAudited ? 'checked' : '';
+                const isRewardGranted = tx.rewardGranted ? true : false;
+                const isJerry = loggedInBeautician && loggedInBeautician.toLowerCase() === 'jerry';
+
+                let actionBtnHtml = '';
+                if (isRewardGranted) {
+                    actionBtnHtml = `<span class="text-xs bg-emerald-100 text-emerald-800 font-bold px-2.5 py-1 rounded-full"><i class="ph ph-check-circle"></i> 已入帳 $${formatNumber(tx.grantedRewardAmount || calculatedReward)}</span>`;
+                } else if (!refPhone || !referrerMember) {
+                    actionBtnHtml = `<span class="text-xs text-stone-400">無對應推薦人</span>`;
+                } else if (isJerry) {
+                    actionBtnHtml = `
+                        <button class="btn-grant-reward bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm transition flex items-center justify-center gap-1 mx-auto ${!tx.referrerAudited ? 'opacity-50 cursor-not-allowed' : ''}" 
+                                data-txid="${tx.id}" 
+                                data-refid="${referrerMember.id}"
+                                data-reward="${calculatedReward}"
+                                data-consume="${consumeAmt}"
+                                data-membername="${memberName}"
+                                ${!tx.referrerAudited ? 'disabled' : ''}>
+                            <i class="ph ph-hand-coins"></i> 一鍵入帳 ($${formatNumber(calculatedReward)})
+                        </button>
+                    `;
+                } else {
+                    actionBtnHtml = `<span class="text-xs text-stone-400 font-medium" title="一鍵入帳只有 Jerry 可以操作">權限不足 (限Jerry)</span>`;
+                }
+
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-amber-50/40 transition border-b border-stone-100";
+                tr.innerHTML = `
+                    <td class="p-3 text-stone-500 text-xs whitespace-nowrap">${formatDate(tx.timestamp).split(' ')[0]}</td>
+                    <td class="p-3 font-semibold text-stone-800">
+                        ${memberName}
+                        <span class="block text-xs font-mono font-normal text-stone-400">${memberPhone}</span>
+                    </td>
+                    <td class="p-3 text-right font-bold text-rose-600">$${formatNumber(consumeAmt)}</td>
+                    <td class="p-3">
+                        ${refPhone ? `
+                            <span class="font-bold text-amber-900">${referrerName}</span>
+                            <span class="block text-xs font-mono text-stone-500">${refPhone}</span>
+                        ` : `<span class="text-stone-400 text-xs">無</span>`}
+                    </td>
+                    <td class="p-3 text-center font-bold text-amber-700">
+                        ${refPhone ? `<span class="bg-amber-100 px-2 py-0.5 rounded-md">${rewardTier.percentStr}</span>` : '-'}
+                        ${refPhone ? `<span class="block text-[10px] text-stone-400 font-normal">已累計 $${formatNumber(refTotalConsume)}</span>` : ''}
+                    </td>
+                    <td class="p-3 text-right font-black text-amber-600">
+                        ${refPhone ? `$${formatNumber(calculatedReward)}` : '-'}
+                    </td>
+                    <td class="p-3 text-center">
+                        ${refPhone ? `
+                            <input type="checkbox" class="referrer-audit-cb w-4 h-4 text-amber-600 rounded focus:ring-amber-500 cursor-pointer" 
+                                   data-id="${tx.id}" 
+                                   data-refid="${referrerMember ? referrerMember.id : ''}"
+                                   data-consume="${consumeAmt}"
+                                   ${isAudited} ${isRewardGranted ? 'disabled' : ''} />
+                        ` : '-'}
+                    </td>
+                    <td class="p-3 text-center">${actionBtnHtml}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.querySelectorAll('.referrer-audit-cb').forEach(cb => {
+                cb.addEventListener('change', async (e) => {
+                    const txId = e.target.getAttribute('data-id');
+                    const refId = e.target.getAttribute('data-refid');
+                    const consumeAmt = parseFloat(e.target.getAttribute('data-consume')) || 0;
+                    const isChecked = e.target.checked;
+                    try {
+                        await updateDoc(getStoreDocRef('beauty_transactions', txId), { referrerAudited: isChecked });
+                        if (refId) {
+                            const refMember = members.find(m => m.id === refId);
+                            if (refMember) {
+                                const currentTotal = refMember.referredTotalConsume || 0;
+                                const updatedTotal = isChecked ? (currentTotal + consumeAmt) : Math.max(0, currentTotal - consumeAmt);
+                                await robustUpdateMember(refId, { referredTotalConsume: updatedTotal });
+                            }
+                        }
+                        document.getElementById('btnGenerateReport').click();
+                    } catch (err) {
+                        openCustomDialog({ title: "錯誤", message: "推薦核對狀態更新失敗: " + err.message, confirmText: "確定", cancelText: false });
+                        e.target.checked = !isChecked;
+                    }
+                });
+            });
+
+            document.querySelectorAll('.btn-grant-reward').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    if (!loggedInBeautician || loggedInBeautician.toLowerCase() !== 'jerry') {
+                        return openCustomDialog({ title: "權限不足", message: "一鍵入帳只有 Jerry 的帳號可以操作！", confirmText: "確定", cancelText: false });
+                    }
+                    const txId = e.currentTarget.getAttribute('data-txid');
+                    const refId = e.currentTarget.getAttribute('data-refid');
+                    const rewardAmt = parseFloat(e.currentTarget.getAttribute('data-reward')) || 0;
+                    const consumeAmt = parseFloat(e.currentTarget.getAttribute('data-consume')) || 0;
+                    const memberName = e.currentTarget.getAttribute('data-membername');
+                    const refMember = members.find(m => m.id === refId);
+                    if (!refMember || rewardAmt <= 0) return;
+
+                    openCustomDialog({
+                        title: "確認發放推薦回饋金",
+                        message: `確定要將推薦回饋金 <span class="font-bold text-amber-600">$${formatNumber(rewardAmt)}</span> 一鍵撥入推薦人 <span class="font-bold text-stone-800">${refMember.name}</span> 的贈送金餘額中嗎？`,
+                        confirmText: "確認撥入贈送金",
+                        cancelText: "取消",
+                        onConfirm: async () => {
+                            try {
+                                const newBonus = (refMember.bonusBalance || 0) + rewardAmt;
+                                await robustAddDoc('beauty_transactions', {
+                                    memberId: refMember.id,
+                                    type: 'recommend_reward',
+                                    consumeAmount: 0,
+                                    depositAmount: 0,
+                                    amountChange: 0,
+                                    bonusChange: rewardAmt,
+                                    pointsChange: 0,
+                                    remark: `推薦消費回饋金 (好友：${memberName}，消費金額：$${formatNumber(consumeAmt)})`,
+                                    signature: null,
+                                    timestamp: Date.now(),
+                                    previousBalance: refMember.balance || 0,
+                                    previousBonus: refMember.bonusBalance || 0,
+                                    newBalance: refMember.balance || 0,
+                                    newBonus: newBonus,
+                                    operator: loggedInBeautician || 'Jerry',
+                                    audited: true,
+                                    payMethod: '推薦回饋金',
+                                    shortfallPaid: 0
+                                });
+                                await robustUpdateMember(refMember.id, {
+                                    bonusBalance: newBonus,
+                                    rewardGrantedTotal: (refMember.rewardGrantedTotal || 0) + rewardAmt
+                                });
+                                await updateDoc(getStoreDocRef('beauty_transactions', txId), {
+                                    rewardGranted: true,
+                                    grantedRewardAmount: rewardAmt,
+                                    grantedTimestamp: Date.now()
+                                });
+                                openCustomDialog({ title: "入帳成功", message: `✅ 成功將 $${formatNumber(rewardAmt)} 撥入 ${refMember.name} 的贈送金餘額！`, confirmText: "太棒了", cancelText: false });
+                                document.getElementById('btnGenerateReport').click();
+                            } catch (err) {
+                                openCustomDialog({ title: "失敗", message: "回饋金一鍵發放失敗: " + err.message, confirmText: "確定", cancelText: false });
+                            }
+                        }
+                    });
+                });
+            });
+        }
+
+        document.getElementById('btnSubmitConsultation').addEventListener('click', async () => {
+            if (isProcessing) return;
+            hideElement(document.getElementById('errConsult'));
+            const name = document.getElementById('consultName').value.trim();
+            const phone = document.getElementById('consultPhone').value.trim().replace(/\D/g, '');
+            const refPhone = document.getElementById('consultReferrerPhone').value.trim().replace(/\D/g, '');
+            const gender = document.querySelector('input[name="consultGender"]:checked')?.value;
+            const bY = document.getElementById('consultYear').value, bM = document.getElementById('consultMonth').value, bD = document.getElementById('consultDay').value;
+            const birthday = (bY && bM && bD) ? `${bY}-${String(bM).padStart(2,'0')}-${String(bD).padStart(2,'0')}` : '';
+            const areas = Array.from(document.querySelectorAll('input[name="consultArea"]:checked')).map(cb => cb.value);
+            if (!name || !phone.startsWith('09') || phone.length !== 10 || !birthday || areas.length === 0 || !document.getElementById('consultConsent').checked || consultPad.isEmpty()) {
+                return showError('errConsult', '請完整填寫必填欄位並完成簽名');
+            }
+            setProcessing('btnSubmitConsultation', '送出中...');
+            try {
+                const sig = consultPad.getData();
+                await robustAddDoc('beauty_consultations', { name, phone, gender, birthday, areas, signature: sig, referrerPhone: refPhone, timestamp: Date.now() });
+                const ex = members.find(m => m.phone === phone);
+                if (!ex) await robustAddDoc('beauty_members', { name, phone, birthday, gender, balance: 0, bonusBalance: 0, points: 0, referrerPhone: refPhone, referredTotalConsume: 0, rewardGrantedTotal: 0, createdAt: Date.now(), createdBy: 'System_Auto' });
+                openModal('modalConsultSuccess');
+                document.getElementById('consultName').value = ''; document.getElementById('consultPhone').value = ''; document.getElementById('consultReferrerPhone').value = '';
+                consultPad.clear();
+            } catch (e) { showError('errConsult', '送出失敗: ' + e.message); }
+            clearProcessing('btnSubmitConsultation');
+        });
+        document.getElementById('btnConfirmConsultSuccess').addEventListener('click', () => { closeModal('modalConsultSuccess'); switchView('consultation'); });
+
+        // ==========================================
+        // 群組與帳號權限管理邏輯
+        // ==========================================
+        document.getElementById('btnCopyStoreUrl').addEventListener('click', () => {
+            const code = document.getElementById('storeUrlGroupCode').value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+            const targetUrl = code && code !== 'default'
+                ? `${window.location.origin}${window.location.pathname}?store=${code}`
+                : `${window.location.origin}${window.location.pathname}`;
+            navigator.clipboard.writeText(targetUrl).then(() => {
+                openCustomDialog({ title: "網址已複製", message: `已複製群組專屬網址：<br><span class="font-mono text-xs text-blue-600 break-all">${targetUrl}</span>`, confirmText: "確定", cancelText: false });
+            }).catch(() => {
+                openCustomDialog({ title: "複製失敗", message: `請手動複製：<br><span class="font-mono text-xs text-blue-600 break-all">${targetUrl}</span>`, confirmText: "確定", cancelText: false });
+            });
+        });
+
+        document.getElementById('btnOpenOperatorsView').addEventListener('click', () => { resetOperatorForm(); openModal('modalOperators'); });
+        document.getElementById('filterOperatorGroup').addEventListener('change', renderOperatorsList);
+
+        // 一鍵清理重複帳號（只保留唯一一筆，並移除不在這 6 位名單外的舊重複資料）
+        document.getElementById('btnCleanupDuplicateOps').addEventListener('click', async () => {
+            openCustomDialog({
+                title: "確認清理重複帳號",
+                message: "這會自動刪除資料庫中重複的帳號，只保留唯一一筆（優先保留啟用中的帳號）。確定要執行嗎？",
+                confirmText: "立即清理",
+                cancelText: "取消",
+                onConfirm: async () => {
+                    try {
+                        const seen = new Map();
+                        const toDelete = [];
+                        operators.forEach(op => {
+                            const key = (op.username || '').trim().toLowerCase();
+                            if (!key) { toDelete.push(op.id); return; }
+                            if (!seen.has(key)) {
+                                seen.set(key, op);
+                            } else {
+                                const existing = seen.get(key);
+                                if (existing.status !== 'active' && op.status === 'active') {
+                                    toDelete.push(existing.id);
+                                    seen.set(key, op);
+                                } else {
+                                    toDelete.push(op.id);
+                                }
+                            }
+                        });
+                        for (const id of toDelete) {
+                            await deleteDoc(getOperatorDocRef(id));
+                        }
+                        openCustomDialog({
+                            title: "清理完成",
+                            message: `✅ 已移除 <b>${toDelete.length}</b> 筆重複帳號，目前保留 <b>${seen.size}</b> 位不重複人員。`,
+                            confirmText: "太棒了",
+                            cancelText: false
+                        });
+                    } catch (err) {
+                        openCustomDialog({ title: "清理失敗", message: err.message, confirmText: "確定", cancelText: false });
+                    }
+                }
+            });
+        });
+
+        function resetOperatorForm() {
+            document.getElementById('opEditId').value = ''; document.getElementById('opUsername').value = ''; document.getElementById('opUsername').disabled = false;
+            document.getElementById('opPassword').value = ''; document.getElementById('opRole').value = 'beautician'; document.getElementById('opRole').disabled = false;
+            document.getElementById('opGroup').value = STORE_ID; document.getElementById('opCommission').value = '';
+            document.getElementById('operatorFormTitle').innerHTML = `<i class="ph ph-user-plus text-emerald-600"></i> 新增/修改帳號`;
+        }
+        document.getElementById('btnResetOpForm').addEventListener('click', (e) => { e.preventDefault(); resetOperatorForm(); });
+
+        document.getElementById('btnSaveOperator').addEventListener('click', async () => {
+            const editId = document.getElementById('opEditId').value;
+            const username = document.getElementById('opUsername').value.trim();
+            const password = document.getElementById('opPassword').value.trim();
+            const role = document.getElementById('opRole').value;
+            const group = document.getElementById('opGroup').value.trim().toLowerCase() || 'default';
+            const commission = parseFloat(document.getElementById('opCommission').value);
+            if (!username || !password || isNaN(commission)) return showError('errOperator', '所有欄位皆為必填');
+            try {
+                if (editId) {
+                    const upd = { password, commission, group };
+                    if (username.toLowerCase() !== 'jerry') { upd.username = username; upd.role = role; }
+                    await updateDoc(getOperatorDocRef(editId), upd);
+                } else {
+                    if (operators.find(o => o.username.toLowerCase() === username.toLowerCase())) return showError('errOperator', '帳號名稱已存在');
+                    await addDoc(getOperatorsColRef(), { username, password, role, group, commission, status: 'active' });
+                }
+                resetOperatorForm();
+            } catch (err) { showError('errOperator', '儲存失敗: ' + err.message); }
+        });
+
+        function renderOperatorsList() {
+            const tbody = document.getElementById('operatorsTableBody');
+            const filterSel = document.getElementById('filterOperatorGroup');
+            if (!tbody) return;
+            
+            // 先去重，避免畫面出現一堆重複帳號
+            const uniqueMap = new Map();
+            operators.forEach(op => {
+                const key = (op.username || '').trim().toLowerCase();
+                if (!uniqueMap.has(key) || (uniqueMap.get(key).status !== 'active' && op.status === 'active')) {
+                    uniqueMap.set(key, op);
+                }
+            });
+            const uniqueOps = Array.from(uniqueMap.values());
+
+            const allGroups = [...new Set(uniqueOps.map(o => o.group || 'default'))];
+            const prevFilter = filterSel.value || 'ALL';
+            filterSel.innerHTML = `<option value="ALL">全部群組 (${uniqueOps.length})</option>` + allGroups.map(g => `<option value="${g}" ${prevFilter===g?'selected':''}>${g}</option>`).join('');
+            const activeFilter = filterSel.value;
+
+            tbody.innerHTML = '';
+            uniqueOps.filter(o => activeFilter === 'ALL' || (o.group || 'default') === activeFilter).forEach(op => {
+                const tr = document.createElement('tr'); tr.className = "hover:bg-stone-50 border-b border-stone-100";
+                const isJerry = op.username.toLowerCase() === 'jerry';
+                const roleLabel = { admin: '最高管理', owner: '老闆', beautician: '美容師' }[op.role] || op.role;
+                tr.innerHTML = `
+                    <td class="p-3 font-semibold">${op.username}</td>
+                    <td class="p-3 font-mono text-xs"><span class="bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded">${op.group || 'default'}</span></td>
+                    <td class="p-3 text-xs">${roleLabel}</td>
+                    <td class="p-3 text-center font-bold">${op.commission}%</td>
+                    <td class="p-3 text-center"><span class="px-2 py-0.5 rounded-full text-[11px] ${op.status==='active'?'bg-emerald-50 text-emerald-600':'bg-stone-100 text-stone-400'}">${op.status==='active'?'啟用':'停用'}</span></td>
+                    <td class="p-3 text-center space-x-1 whitespace-nowrap">
+                        <button class="btn-edit-op px-2 py-1 bg-stone-100 rounded text-xs font-semibold" data-id="${op.id}">修改</button>
+                        ${isJerry ? '' : `<button class="btn-toggle-op px-2 py-1 ${op.status==='active'?'bg-red-50 text-red-600':'bg-emerald-50 text-emerald-600'} rounded text-xs font-semibold" data-id="${op.id}" data-status="${op.status}">${op.status==='active'?'停用':'啟用'}</button>`}
+                    </td>
+                `;
+                tr.querySelector('.btn-edit-op').addEventListener('click', () => {
+                    document.getElementById('opEditId').value = op.id; document.getElementById('opUsername').value = op.username;
+                    document.getElementById('opUsername').disabled = isJerry; document.getElementById('opRole').disabled = isJerry;
+                    document.getElementById('opPassword').value = op.password; document.getElementById('opRole').value = op.role;
+                    document.getElementById('opGroup').value = op.group || 'default'; document.getElementById('opCommission').value = op.commission;
+                    document.getElementById('operatorFormTitle').innerHTML = `<i class="ph ph-pencil-simple text-amber-600"></i> 修改帳號: ${op.username}`;
+                });
+                if (!isJerry) tr.querySelector('.btn-toggle-op').addEventListener('click', async () => { await updateDoc(getOperatorDocRef(op.id), { status: op.status === 'active' ? 'disabled' : 'active' }); });
+                tbody.appendChild(tr);
+            });
+        }
+
+        document.getElementById('btnOpenImportExcel').addEventListener('click', () => openModal('modalImportExcel'));
+        document.getElementById('excelFileInput').addEventListener('change', (e) => { document.getElementById('excelFileName').textContent = e.target.files[0]?.name || '點擊此處選擇檔案'; });
+        document.getElementById('btnSubmitImportExcel').addEventListener('click', async () => {
+            const file = document.getElementById('excelFileInput').files[0];
+            if (!file) return showError('errImportExcel', '請先選擇 Excel 檔案');
+            setProcessing('btnSubmitImportExcel', '匯入中...');
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+                    const json = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
+                    let sc = 0, sk = 0;
+                    for (const row of json) {
+                        const name = row['姓名'] || row['Name'] || '';
+                        let phoneStr = String(row['電話'] || row['Phone'] || row['手機'] || '').trim();
+                        if (phoneStr.length === 9 && !phoneStr.startsWith('0')) phoneStr = '0' + phoneStr;
+                        if (!name || !phoneStr || members.some(m => m.phone === phoneStr)) { sk++; continue; }
+                        await robustAddDoc('beauty_members', { name: String(name), phone: phoneStr, birthday: String(row['生日']||''), area: row['居住地區']||row['地區']||'', balance: parseFloat(row['本金餘額']||row['儲值本金']||0)||0, bonusBalance: parseFloat(row['贈送金餘額']||row['贈送金']||0)||0, points: parseInt(row['滿額點數']||row['點數']||0)||0, brighteningSessions: parseInt(row['暗沉拜拜']||row['暗沉拜拜堂數']||0)||0, referredTotalConsume: 0, rewardGrantedTotal: 0, createdAt: Date.now(), createdBy: loggedInBeautician || 'Excel' });
+                        sc++;
+                    }
+                    closeModal('modalImportExcel');
+                    openCustomDialog({ title: "匯入完成", message: `成功：${sc} 筆，跳過：${sk} 筆`, confirmText: "確定", cancelText: false });
+                } catch (err) { showError('errImportExcel', '解析失敗: ' + err.message); }
+                clearProcessing('btnSubmitImportExcel');
+            };
+            reader.readAsArrayBuffer(file);
+        });
+
+        document.getElementById('btnOpenTransaction').addEventListener('click', () => {
+            ['txConsumeTotal','txAmount','txBonus','txBrighteningAdd','txBrighteningUse','txShortfallPaid','txRemark','txCustomDate'].forEach(id => document.getElementById(id).value = '');
+            document.getElementById('txPoints').value = '0'; document.getElementById('chkNoConsumeOnlyDeposit').checked = false; document.getElementById('chkUseQRSign').checked = true;
+            document.querySelectorAll('input[name="txServiceArea"]').forEach(cb => cb.checked = false);
+            if (selectedMember) { document.getElementById('lblCurrentBrightening').textContent = selectedMember.brighteningSessions || 0; document.getElementById('lblAfterBrightening').textContent = selectedMember.brighteningSessions || 0; }
+            calcUnifiedPreview(); updateSignatureVisibility(); openModal('modalTransaction'); setTimeout(initSignaturePad, 100);
+        });
+
+        const initAuth = async () => {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) await signInWithCustomToken(auth, __initial_auth_token);
+                else await signInAnonymously(auth);
+            } catch (e) { hideElement(document.getElementById('loadingScreen')); showElement(document.getElementById('appContent')); }
+        };
+
+        onAuthStateChanged(auth, (user) => {
+            hideElement(document.getElementById('loadingScreen'));
+            if (qrSignSessionId) { if (user) { currentUser = user; initClientRemoteSignFlow(qrSignSessionId); } return; }
+            showElement(document.getElementById('appContent'));
+            if (user) { currentUser = user; fetchData(); }
+            updateRBACUI(); switchView('consultation');
+        });
+        initAuth();
+
+        DOM.btnBack.addEventListener('click', () => switchView('list'));
+        DOM.btnOpenConsultationView.addEventListener('click', () => switchView('consultation'));
+        DOM.btnOpenReport.addEventListener('click', () => switchView('report'));
+        DOM.btnAddMemberView.addEventListener('click', () => openModal('modalAddMember'));
+        document.getElementById('btnOpenAdjust').addEventListener('click', () => openModal('modalAdjustAuth'));
+        document.getElementById('btnConvertPoints').addEventListener('click', () => openModal('modalConvert'));
+        document.getElementById('btnTabCommission').addEventListener('click', () => switchReportTab('commission'));
+        document.getElementById('btnTabExpenses').addEventListener('click', () => switchReportTab('expenses'));
+        DOM.searchInput.addEventListener('input', renderMembers);
+
+        // 鍵盤快捷鍵支援 (ESC 關閉視窗 / Enter 送出表單)
+        document.addEventListener('keydown', (e) => {
+            const openModalEl = Array.from(document.querySelectorAll('[id^="modal"]')).find(el => !el.classList.contains('hidden'));
+            if (e.key === 'Escape') {
+                if (openModalEl) {
+                    if (openModalEl.id === 'modalLogin') document.getElementById('btnCancelLogin').click();
+                    else if (openModalEl.id !== 'modalQRSign') closeModal(openModalEl.id);
+                }
+            } else if (e.key === 'Enter') {
+                if (openModalEl && document.activeElement.tagName.toLowerCase() !== 'textarea') {
+                    e.preventDefault();
+                    const map = {
+                        modalPointsConfirm: 'btnConfirmPointsProceed',
+                        modalLogin: 'btnSubmitLogin',
+                        modalAddMember: 'btnSubmitAddMember',
+                        modalAdjustAuth: 'btnVerifyPin',
+                        modalAdjustForm: 'btnSubmitAdjust',
+                        modalConvert: 'btnSubmitConvert',
+                        modalTransaction: 'btnSubmitTx',
+                        modalConsultSuccess: 'btnConfirmConsultSuccess',
+                        modalEditTx: 'btnSaveEditTx',
+                        modalOperators: 'btnSaveOperator',
+                        modalConfirmDelete: 'btnConfirmDelete',
+                        modalCustomDialog: 'btnCustomDialogConfirm'
+                    };
+                    if (map[openModalEl.id]) document.getElementById(map[openModalEl.id])?.click();
+                }
+            }
+        });
+    </script>
+</body>
+</html>
     <meta property="og:type" content="website">
     
     <!-- Tailwind CSS -->
