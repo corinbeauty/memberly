@@ -1005,10 +1005,10 @@
 
     <div id="modalImportExcel" class="fixed inset-y-0 right-0 w-full sm:w-[450px] bg-white shadow-2xl border-l border-stone-200 transform translate-x-full transition-transform duration-300 z-[60] flex flex-col hidden">
         <div class="p-5 border-b border-stone-100 flex justify-between items-center bg-emerald-50 shrink-0">
-            <h3 class="font-bold text-lg text-emerald-800 flex items-center gap-2"><i class="ph ph-file-xls text-xl"></i> Excel 會員資料批次匯入</h3>
+            <h3 class="font-bold text-lg text-emerald-800 flex items-center gap-2"><i class="ph ph-file-xls text-xl"></i> Excel / ODS 會員批次匯入</h3>
             <button class="modal-close text-emerald-400 hover:text-emerald-600 bg-emerald-100 p-1 rounded-md"><i class="ph ph-x text-xl"></i></button>
         </div>
-        <div class="p-6 flex-grow overflow-y-auto bg-white space-y-6">
+        <div class="p-6 flex-grow overflow-y-auto bg-white space-y-5">
             <div class="bg-emerald-50 text-emerald-800 text-sm p-4 rounded-xl border border-emerald-200 leading-relaxed">
                 <p class="font-bold mb-2">欄位對應說明 (請確保有標題行)</p>
                 <ul class="list-disc pl-5 space-y-1 text-emerald-700 text-xs">
@@ -1018,10 +1018,18 @@
                 </ul>
             </div>
             <div id="errImportExcel" class="hidden p-3 bg-red-50 text-red-600 text-sm rounded-lg"></div>
+            <div>
+                <label class="block text-sm font-bold text-stone-700 mb-1.5 flex items-center gap-1"><i class="ph ph-buildings text-emerald-600"></i> 選擇匯入目標店別 *</label>
+                <select id="importTargetStore" class="w-full p-3 border border-emerald-300 rounded-xl bg-white font-bold text-stone-800 outline-none focus:ring-2 focus:ring-emerald-500">
+                    <option value="default">主店 (default)</option>
+                    <option value="mila">米啦分店 (mila)</option>
+                </select>
+                <p class="text-[11px] text-stone-500 mt-1">各分店會員資料獨立不共用，請確認目標店別無誤後再匯入。</p>
+            </div>
             <div class="relative border-2 border-dashed border-stone-300 rounded-xl p-8 text-center hover:bg-stone-50 cursor-pointer">
-                <input type="file" id="excelFileInput" accept=".xlsx, .xls, .csv" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
+                <input type="file" id="excelFileInput" accept=".xlsx, .xls, .ods, .csv" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
                 <i class="ph ph-upload-simple text-4xl text-stone-400 mb-2"></i>
-                <p class="text-sm text-stone-500 font-medium" id="excelFileName">點擊此處選擇檔案，或將檔案拖曳至此</p>
+                <p class="text-sm text-stone-500 font-medium" id="excelFileName">點擊此處選擇 Excel / ODS 檔案，或拖曳至此</p>
             </div>
             <button id="btnSubmitImportExcel" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold">開始批次匯入</button>
         </div>
@@ -2495,64 +2503,64 @@
             const uniqueMap = new Map();
             operators.forEach(op => {
                 const key = (op.username || '').trim().toLowerCase();
-                if (!uniqueMap.has(key) || (uniqueMap.get(key).status !== 'active' && op.status === 'active')) uniqueMap.set(key, op);
-            });
-            const uniqueOps = Array.from(uniqueMap.values());
-            const allGroups = [...new Set(uniqueOps.map(o => o.group || 'default'))];
-            const prevFilter = filterSel.value || 'ALL';
-            filterSel.innerHTML = `<option value="ALL">全部群組 (${uniqueOps.length})</option>` + allGroups.map(g => `<option value="${g}" ${prevFilter===g?'selected':''}>${g}</option>`).join('');
-            const activeFilter = filterSel.value;
-
-            tbody.innerHTML = '';
-            uniqueOps.filter(o => activeFilter === 'ALL' || (o.group || 'default') === activeFilter).forEach(op => {
-                const tr = document.createElement('tr'); tr.className = "hover:bg-stone-50 border-b border-stone-100";
-                const isJerry = op.username.toLowerCase() === 'jerry';
-                const roleLabel = { admin: '最高管理', owner: '老闆', beautician: '美容師' }[op.role] || op.role;
-                tr.innerHTML = `
-                    <td class="p-3 font-semibold">${op.username}</td>
-                    <td class="p-3 font-mono text-xs"><span class="bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded">${op.group || 'default'}</span></td>
-                    <td class="p-3 text-xs">${roleLabel}</td>
-                    <td class="p-3 text-center font-bold">${op.commission}%</td>
-                    <td class="p-3 text-center"><span class="px-2 py-0.5 rounded-full text-[11px] ${op.status==='active'?'bg-emerald-50 text-emerald-600':'bg-stone-100 text-stone-400'}">${op.status==='active'?'啟用':'停用'}</span></td>
-                    <td class="p-3 text-center space-x-1 whitespace-nowrap">
-                        <button class="btn-edit-op px-2 py-1 bg-stone-100 rounded text-xs font-semibold" data-id="${op.id}">修改</button>
-                        ${isJerry ? '' : `<button class="btn-toggle-op px-2 py-1 ${op.status==='active'?'bg-red-50 text-red-600':'bg-emerald-50 text-emerald-600'} rounded text-xs font-semibold" data-id="${op.id}" data-status="${op.status}">${op.status==='active'?'停用':'啟用'}</button>`}
-                    </td>
-                `;
-                tr.querySelector('.btn-edit-op').addEventListener('click', () => {
-                    document.getElementById('opEditId').value = op.id; document.getElementById('opUsername').value = op.username;
-                    document.getElementById('opUsername').disabled = isJerry; document.getElementById('opRole').disabled = isJerry;
-                    document.getElementById('opPassword').value = op.password; document.getElementById('opRole').value = op.role;
-                    document.getElementById('opGroup').value = op.group || 'default'; document.getElementById('opCommission').value = op.commission;
-                    document.getElementById('operatorFormTitle').innerHTML = `<i class="ph ph-pencil-simple text-amber-600"></i> 修改帳號: ${op.username}`;
-                });
-                if (!isJerry) tr.querySelector('.btn-toggle-op').addEventListener('click', async () => { await updateDoc(getOperatorDocRef(op.id), { status: op.status === 'active' ? 'disabled' : 'active' }); });
-                tbody.appendChild(tr);
-            });
-        }
-
-        document.getElementById('btnOpenImportExcel').addEventListener('click', () => openModal('modalImportExcel'));
-        document.getElementById('excelFileInput').addEventListener('change', (e) => { document.getElementById('excelFileName').textContent = e.target.files[0]?.name || '點擊此處選擇檔案'; });
+        document.getElementById('btnOpenImportExcel').addEventListener('click', () => {
+            const sel = document.getElementById('importTargetStore');
+            if (sel) {
+                const dynamicStores = [...new Set(['default', 'mila', ...operators.map(o => normalizeGroupToStore(o.group))])];
+                sel.innerHTML = dynamicStores.map(s => {
+                    const label = s === 'default' ? '主店 (default)' : (s === 'mila' ? '米啦分店 (mila)' : s);
+                    return `<option value="${s}" ${(currentViewStoreId || STORE_ID) === s ? 'selected' : ''}>${label}</option>`;
+                }).join('');
+            }
+            document.getElementById('excelFileInput').value = '';
+            document.getElementById('excelFileName').textContent = '點擊此處選擇 Excel / ODS 檔案，或拖曳至此';
+            hideElement(document.getElementById('errImportExcel'));
+            openModal('modalImportExcel');
+        });
+        document.getElementById('excelFileInput').addEventListener('change', (e) => { document.getElementById('excelFileName').textContent = e.target.files[0]?.name || '點擊此處選擇 Excel / ODS 檔案，或拖曳至此'; });
         document.getElementById('btnSubmitImportExcel').addEventListener('click', async () => {
             const file = document.getElementById('excelFileInput').files[0];
-            if (!file) return showError('errImportExcel', '請先選擇 Excel 檔案');
+            if (!file) return showError('errImportExcel', '請先選擇 Excel 或 ODS 檔案');
+            const targetStoreId = document.getElementById('importTargetStore')?.value || currentViewStoreId || STORE_ID;
+            const targetColRef = targetStoreId === 'default'
+                ? collection(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_members')
+                : collection(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_stores', targetStoreId, 'beauty_members');
             setProcessing('btnSubmitImportExcel', '匯入中...');
             const reader = new FileReader();
             reader.onload = async (e) => {
                 try {
                     const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
                     const json = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
+                    if (json.length === 0) throw new Error("檔案內容為空或無法解析");
                     let sc = 0, sk = 0;
+                    const existingPhones = targetStoreId === (currentViewStoreId || STORE_ID)
+                        ? new Set(members.map(m => m.phone))
+                        : new Set();
                     for (const row of json) {
                         const name = row['姓名'] || row['Name'] || '';
                         let phoneStr = String(row['電話'] || row['Phone'] || row['手機'] || '').trim();
                         if (phoneStr.length === 9 && !phoneStr.startsWith('0')) phoneStr = '0' + phoneStr;
-                        if (!name || !phoneStr || members.some(m => m.phone === phoneStr)) { sk++; continue; }
-                        await robustAddDoc('beauty_members', { name: String(name), phone: phoneStr, birthday: String(row['生日']||''), area: row['居住地區']||row['地區']||'', balance: parseFloat(row['本金餘額']||row['儲值本金']||0)||0, bonusBalance: parseFloat(row['贈送金餘額']||row['贈送金']||0)||0, points: parseInt(row['滿額點數']||row['點數']||0)||0, brighteningSessions: parseInt(row['暗沉拜拜']||row['暗沉拜拜堂數']||0)||0, referredTotalConsume: 0, rewardGrantedTotal: 0, createdAt: Date.now(), createdBy: loggedInBeautician || 'Excel' });
+                        if (!name || !phoneStr || existingPhones.has(phoneStr)) { sk++; continue; }
+                        existingPhones.add(phoneStr);
+                        await addDoc(targetColRef, {
+                            name: String(name),
+                            phone: phoneStr,
+                            birthday: String(row['生日'] || ''),
+                            area: row['居住地區'] || row['地區'] || '',
+                            balance: parseFloat(row['本金餘額'] || row['儲值本金'] || 0) || 0,
+                            bonusBalance: parseFloat(row['贈送金餘額'] || row['贈送金'] || 0) || 0,
+                            points: parseInt(row['滿額點數'] || row['點數'] || 0) || 0,
+                            brighteningSessions: parseInt(row['暗沉拜拜'] || row['暗沉拜拜堂數'] || 0) || 0,
+                            referredTotalConsume: 0,
+                            rewardGrantedTotal: 0,
+                            createdAt: Date.now(),
+                            createdBy: loggedInBeautician || 'Excel/ODS'
+                        });
                         sc++;
                     }
                     closeModal('modalImportExcel');
-                    openCustomDialog({ title: "匯入完成", message: `成功：${sc} 筆，跳過：${sk} 筆`, confirmText: "確定", cancelText: false });
+                    const storeLabel = targetStoreId === 'default' ? '主店 (default)' : (targetStoreId === 'mila' ? '米啦分店 (mila)' : targetStoreId);
+                    openCustomDialog({ title: "匯入完成", message: `目標店別：<b>${storeLabel}</b><br>成功：${sc} 筆，跳過：${sk} 筆`, confirmText: "確定", cancelText: false });
                 } catch (err) { showError('errImportExcel', '解析失敗: ' + err.message); }
                 clearProcessing('btnSubmitImportExcel');
             };
