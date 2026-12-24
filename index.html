@@ -2081,34 +2081,304 @@
                             if (refMember) await robustUpdateMember(refId, { referredTotalConsume: Math.max(0, (refMember.referredTotalConsume || 0) + (isChecked ? consumeAmt : -consumeAmt)) });
                         }
                         document.getElementById('btnGenerateReport').click();
+                }
+            });
+        }
+
+        // ==========================================
+        // 日期選擇器 (本月 / 上月) 與業績抽成結算報表
+        // ==========================================
+        const setReportDates = (start, end) => {
+            document.getElementById('reportStartDate').value = getLocalYMD(start);
+            document.getElementById('reportEndDate').value = getLocalYMD(end);
+        };
+
+        document.getElementById('btnThisMonth').addEventListener('click', () => {
+            const today = new Date();
+            const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+            const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+            setReportDates(firstDay, lastDay);
+        });
+
+        document.getElementById('btnLastMonth').addEventListener('click', () => {
+            const today = new Date();
+            const firstDay = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+            const lastDay = new Date(today.getFullYear(), today.getMonth(), 0);
+            setReportDates(firstDay, lastDay);
+        });
+
+        function renderPaymentSummary() {
+            if (loggedInRole === 'beautician') {
+                hideElement(document.getElementById('paymentSummarySection'));
+                return;
+            }
+            let summary = {
+                '現金': { count: 0, amount: 0 },
+                '轉帳': { count: 0, amount: 0 },
+                'LINEPAY': { count: 0, amount: 0 },
+                '街口支付': { count: 0, amount: 0 },
+                '舊系統轉移': { count: 0, amount: 0 }
+            };
+            currentReportTxs.forEach(tx => {
+                if (!tx.audited) return;
+                let actualMethod = tx.payMethod || '現金';
+                let actualAmount = (parseFloat(tx.depositAmount) || 0) + (parseFloat(tx.shortfallPaid) || 0);
+                if (actualAmount > 0) {
+                    if (!summary[actualMethod]) summary[actualMethod] = { count: 0, amount: 0 };
+                    summary[actualMethod].count += 1;
+                    summary[actualMethod].amount += actualAmount;
+                }
+            });
+
+            const tbody = document.getElementById('paymentSummaryTbody');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+            let totalCount = 0, totalAmt = 0;
+            Object.keys(summary).forEach(method => {
+                const data = summary[method];
+                if (data.count > 0 || data.amount > 0 || ['現金', '轉帳', 'LINEPAY', '街口支付'].includes(method)) {
+                    totalCount += data.count;
+                    totalAmt += data.amount;
+                    tbody.innerHTML += `
+                        <tr class="border-b border-stone-100 transition hover:bg-stone-50">
+                            <td class="p-3 font-semibold text-stone-700">${method}</td>
+                            <td class="p-3 text-right font-medium text-stone-600">${data.count}</td>
+                            <td class="p-3 text-right font-bold text-emerald-600">$${formatNumber(data.amount)}</td>
+                        </tr>
+                    `;
+                }
+            });
+            tbody.innerHTML += `
+                <tr class="bg-stone-100 font-bold text-stone-800 text-lg">
+                    <td class="p-3">打勾核對總計</td>
+                    <td class="p-3 text-right">${totalCount} 筆</td>
+                    <td class="p-3 text-right text-emerald-700">$${formatNumber(totalAmt)}</td>
+                </tr>
+            `;
+            showElement(document.getElementById('paymentSummarySection'));
+        }
+
+        document.getElementById('btnGenerateReport').addEventListener('click', () => {
+            const startDateStr = document.getElementById('reportStartDate').value;
+            const endDateStr = document.getElementById('reportEndDate').value;
+            if (!startDateStr || !endDateStr) {
+                return openCustomDialog({ title: "提示", message: "請選擇起始與結束日期！", confirmText: "確定", cancelText: false });
+            }
+
+            const startTs = new Date(startDateStr + 'T00:00:00').getTime();
+            const endTs = new Date(endDateStr + 'T23:59:59').getTime();
+            const periodTx = transactions.filter(tx => tx.timestamp >= startTs && tx.timestamp <= endTs);
+
+            let selectedOpsForAdmin = [];
+            if (loggedInRole === 'admin') {
+                selectedOpsForAdmin = Array.from(document.querySelectorAll('.admin-op-cb:checked')).map(cb => cb.value.toLowerCase());
+            }
+
+            let operatorStats = {};
+            periodTx.forEach(tx => {
+                const op = tx.operator || '系統';
+                if (!operatorStats[op]) operatorStats[op] = { consume: 0, depositCount: 0, txs: [] };
+                let cAmt = parseFloat(tx.consumeAmount) || 0;
+                let dAmt = parseFloat(tx.depositAmount) || 0;
+                operatorStats[op].consume += cAmt;
+                if (dAmt >= 5000 && (tx.payMethod || '現金') !== '舊系統轉移') operatorStats[op].depositCount += 1;
+                tx._cAmt = cAmt; tx._dAmt = dAmt;
+                operatorStats[op].txs.push(tx);
+            });
+
+            const container = document.getElementById('dynamicOperatorCards');
+            container.innerHTML = '';
+            let totalServiceSales = 0;
+            currentReportTxs = [];
+
+            Object.keys(operatorStats).forEach(op => {
+                if (loggedInRole === 'admin' && selectedOpsForAdmin.length > 0 && !selectedOpsForAdmin.includes(op.toLowerCase())) return;
+                const opRecord = operators.find(o => (o.username || '').toLowerCase() === op.toLowerCase() && o.status === 'active')
+                                || operators.find(o => (o.username || '').toLowerCase() === op.toLowerCase());
+                const opGroup = opRecord ? (opRecord.group || 'default') : 'default';
+
+                let canView = false;
+                if (loggedInRole === 'admin') canView = true;
+                else if (loggedInRole === 'owner') canView = (normalizeGroupToStore(opGroup) === STORE_ID || op.toLowerCase() === (loggedInBeautician || '').toLowerCase());
+                else if (loggedInRole === 'beautician') canView = (op.toLowerCase() === (loggedInBeautician || '').toLowerCase());
+                if (!canView) return;
+
+                const stats = operatorStats[op];
+                totalServiceSales += stats.consume;
+                currentReportTxs = currentReportTxs.concat(stats.txs);
+
+                const commPercent = opRecord && opRecord.commission !== undefined ? parseFloat(opRecord.commission) : (op === '小Q' ? 40 : 100);
+                const commission = Math.floor(stats.consume * (commPercent / 100));
+                const depBonus = calculateDepositBonus(stats.depositCount);
+                const totalPayout = commission + depBonus;
+
+                let txRows = '';
+                stats.txs.sort((a, b) => a.timestamp - b.timestamp).forEach(tx => {
+                    const member = members.find(m => m.id === tx.memberId);
+                    const memberName = (member && member.name) ? member.name : '未知';
+                    const actionHtml = (loggedInRole === 'admin' || loggedInRole === 'owner') ? `
+                        <td class="p-2 text-center border-b border-stone-100">
+                            <div class="flex items-center justify-center gap-2">
+                                <input type="checkbox" class="audit-checkbox w-4 h-4 text-emerald-600 rounded cursor-pointer" data-id="${tx.id}" ${tx.audited ? 'checked' : ''} title="核對">
+                                ${loggedInRole === 'admin' ? `<button class="btn-delete-report-tx text-rose-500 hover:text-rose-700 font-bold ml-1" data-id="${tx.id}" title="刪除明細"><i class="ph ph-trash text-lg"></i></button>` : ''}
+                            </div>
+                        </td>` : '';
+                    txRows += `
+                        <tr class="hover:bg-stone-50 transition text-sm">
+                            <td class="p-2 border-b border-stone-100 text-stone-500 whitespace-nowrap">${formatDate(tx.timestamp).split(' ')[0]}</td>
+                            <td class="p-2 border-b border-stone-100 font-medium text-stone-700">${memberName}</td>
+                            <td class="p-2 border-b border-stone-100 text-rose-600 text-right font-semibold">${tx._cAmt > 0 ? '$' + formatNumber(tx._cAmt) : '-'}</td>
+                            <td class="p-2 border-b border-stone-100 text-emerald-600 text-right font-semibold">${tx._dAmt > 0 ? '$' + formatNumber(tx._dAmt) : '-'}</td>
+                            <td class="p-2 border-b border-stone-100 text-stone-500 text-xs truncate max-w-[200px]" title="${tx.remark || ''}">${tx.remark || '無'}</td>
+                            ${actionHtml}
+                        </tr>
+                    `;
+                });
+
+                const auditHeader = (loggedInRole === 'admin' || loggedInRole === 'owner') ? `<th class="p-2 text-center border-b border-stone-200">操作</th>` : '';
+                const card = document.createElement('div');
+                card.className = "bg-gradient-to-r from-stone-50 to-white p-5 rounded-xl border border-stone-200 shadow-sm relative overflow-hidden";
+                card.innerHTML = `
+                    <div class="absolute right-0 top-0 h-full w-2 ${op === 'Jerry' ? 'bg-blue-500' : (op === 'LARMO' ? 'bg-pink-500' : 'bg-purple-500')}"></div>
+                    <h3 class="text-lg font-bold text-stone-800 mb-2">${op} <span class="text-xs px-1.5 py-0.5 bg-stone-200 text-stone-600 rounded ml-1">${opGroup}</span> <span class="text-sm font-normal text-stone-500 ml-1">(抽成 ${commPercent}%)</span></h3>
+                    <div class="mt-4 mb-6 border border-stone-200 rounded-xl overflow-hidden bg-white">
+                        <div class="bg-stone-100 p-3 border-b border-stone-200 text-sm font-bold text-stone-700 flex items-center justify-between">
+                            <span><i class="ph ph-list-dashes"></i> 業績明細紀錄</span>
+                            <span class="text-xs text-stone-500 font-normal">共 ${stats.txs.length} 筆</span>
+                        </div>
+                        <div class="overflow-x-auto hide-scroll max-h-[350px]">
+                            <table class="w-full text-left border-collapse min-w-[600px]">
+                                <thead><tr class="bg-stone-50 text-stone-500 text-xs font-semibold"><th class="p-2 border-b">日期</th><th class="p-2 border-b">服務對象</th><th class="p-2 text-right border-b">消費扣款</th><th class="p-2 text-right border-b">儲值入帳</th><th class="p-2 border-b">備註</th>${auditHeader}</tr></thead>
+                                <tbody>${txRows || `<tr><td colspan="6" class="p-4 text-center text-stone-400">無交易明細</td></tr>`}</tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="bg-stone-50 p-4 rounded-xl border border-stone-200">
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                            <div><div class="text-xs text-stone-500 mb-1">服務消費業績總計</div><div class="text-xl font-bold text-stone-800">$${formatNumber(stats.consume)}</div></div>
+                            <div><div class="text-xs text-stone-500 mb-1">消費抽成金額</div><div class="text-xl font-bold text-emerald-600">$${formatNumber(commission)}</div></div>
+                            <div><div class="text-xs text-stone-500 mb-1">儲值成功筆數</div><div class="text-xl font-bold text-stone-800">${stats.depositCount} 筆</div></div>
+                            <div><div class="text-xs text-stone-500 mb-1">儲值級距獎金</div><div class="text-xl font-bold text-emerald-600">$${formatNumber(depBonus)}</div></div>
+                        </div>
+                        <div class="mt-4 pt-4 border-t border-stone-200 flex justify-between items-center">
+                            <span class="text-sm font-medium text-stone-600">本期應領總所得</span>
+                            <span class="text-2xl font-bold text-stone-800">$${formatNumber(totalPayout)}</span>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            renderPaymentSummary();
+            renderReferrerAuditSection(periodTx);
+
+            document.querySelectorAll('.audit-checkbox').forEach(cb => {
+                cb.addEventListener('change', async (e) => {
+                    const txId = e.target.getAttribute('data-id'), isChecked = e.target.checked;
+                    try {
+                        await updateDoc(getStoreDocRef('beauty_transactions', txId), { audited: isChecked });
+                        const txItem = currentReportTxs.find(t => t.id === txId);
+                        if (txItem) txItem.audited = isChecked;
+                        renderPaymentSummary();
                     } catch (err) {
-                        openCustomDialog({ title: "錯誤", message: "更新失敗: " + err.message, confirmText: "確定", cancelText: false });
+                        openCustomDialog({ title: "錯誤", message: "核對狀態更新失敗: " + err.message, confirmText: "確定", cancelText: false });
                         e.target.checked = !isChecked;
                     }
                 });
             });
 
-            document.querySelectorAll('.btn-grant-reward').forEach(btn => {
-                btn.addEventListener('click', async (e) => {
-                    const txId = e.currentTarget.getAttribute('data-txid'), refId = e.currentTarget.getAttribute('data-refid');
-                    const rewardAmt = parseFloat(e.currentTarget.getAttribute('data-reward')) || 0;
-                    const consumeAmt = parseFloat(e.currentTarget.getAttribute('data-consume')) || 0;
-                    const memberName = e.currentTarget.getAttribute('data-membername');
-                    const refMember = members.find(m => m.id === refId);
-                    if (!refMember || rewardAmt <= 0) return;
-                    openCustomDialog({
-                        title: "確認發放推薦回饋金",
-                        message: `確定將 <span class="font-bold text-amber-600">$${formatNumber(rewardAmt)}</span> 撥入 <span class="font-bold">${refMember.name}</span> 的贈送金餘額？`,
-                        confirmText: "確認撥入", cancelText: "取消",
-                        onConfirm: async () => {
-                            const newBonus = (refMember.bonusBalance || 0) + rewardAmt;
-                            await robustAddDoc('beauty_transactions', { memberId: refMember.id, type: 'recommend_reward', consumeAmount: 0, depositAmount: 0, amountChange: 0, bonusChange: rewardAmt, pointsChange: 0, remark: `推薦消費回饋金 (好友：${memberName}，消費：$${formatNumber(consumeAmt)})`, timestamp: Date.now(), previousBalance: refMember.balance || 0, previousBonus: refMember.bonusBalance || 0, newBalance: refMember.balance || 0, newBonus, operator: loggedInBeautician || 'Jerry', audited: true, payMethod: '推薦回饋金' });
-                            await robustUpdateMember(refMember.id, { bonusBalance: newBonus, rewardGrantedTotal: (refMember.rewardGrantedTotal || 0) + rewardAmt });
-                            await updateDoc(getStoreDocRef('beauty_transactions', txId), { rewardGranted: true, grantedRewardAmount: rewardAmt, grantedTimestamp: Date.now() });
+            document.querySelectorAll('.btn-delete-report-tx').forEach(btn => {
+                btn.addEventListener('click', (e) => window.deleteTransaction(e.currentTarget.getAttribute('data-id')));
+            });
+
+            if (loggedInRole !== 'beautician') {
+                const periodExpenses = expenses.filter(e => e.timestamp >= startTs && e.timestamp <= endTs).filter(e => {
+                    if (loggedInRole === 'admin') return selectedOpsForAdmin.length > 0 ? selectedOpsForAdmin.includes((e.operator || '系統').toLowerCase()) : true;
+                    return (e.operator || '').toLowerCase() === (loggedInBeautician || '').toLowerCase();
+                });
+                let totalExp = 0;
+                periodExpenses.forEach(e => { totalExp += (parseFloat(e.amount) || 0); });
+                const netProfit = totalServiceSales + totalExp;
+                document.getElementById('pnlTotalSales').textContent = `$${formatNumber(totalServiceSales)}`;
+                document.getElementById('pnlTotalExpenses').textContent = `$${formatNumber(totalExp)}`;
+                document.getElementById('pnlNetProfit').textContent = `$${formatNumber(netProfit)}`;
+                const netCard = document.getElementById('pnlNetCard');
+                netCard.className = netProfit >= 0 ? "p-4 rounded-xl border border-emerald-200 bg-emerald-50 shadow-sm text-emerald-800" : "p-4 rounded-xl border border-rose-200 bg-rose-50 shadow-sm text-rose-800";
+            }
+
+            showElement(document.getElementById('reportResults'));
+        });
+
+        document.getElementById('btnSubmitExpense').addEventListener('click', async () => {
+            if (isProcessing || loggedInRole === 'beautician') return;
+            hideElement(document.getElementById('errExpense'));
+            const type = document.getElementById('expType').value;
+            const category = document.getElementById('expCategory').value;
+            const rawAmt = parseFloat(document.getElementById('expAmount').value) || 0;
+            const remark = document.getElementById('expRemark').value.trim();
+            if (rawAmt <= 0) return showError('errExpense', '金額必須輸入大於 0 的正整數');
+            if (!remark) return showError('errExpense', '請務必填寫項目備註/細項說明');
+            setProcessing('btnSubmitExpense', '寫入中...');
+            try {
+                await robustAddDoc('beauty_expenses', { category, amount: type === 'outflow' ? -rawAmt : rawAmt, remark, operator: loggedInBeautician, timestamp: Date.now() });
+                document.getElementById('expAmount').value = '';
+                document.getElementById('expRemark').value = '';
+                document.getElementById('btnGenerateReport').click();
+                renderExpensesList();
+            } catch (e) { showError('errExpense', '寫入失敗: ' + e.message); }
+            clearProcessing('btnSubmitExpense');
+        });
+
+        function renderExpensesList() {
+            const table = document.getElementById('expenseListTable');
+            if (!table) return;
+            table.innerHTML = '';
+            const startDateStr = document.getElementById('reportStartDate').value;
+            const endDateStr = document.getElementById('reportEndDate').value;
+            if (!startDateStr || !endDateStr) return;
+
+            const startTs = new Date(startDateStr + 'T00:00:00').getTime();
+            const endTs = new Date(endDateStr + 'T23:59:59').getTime();
+            let selectedOpsForAdmin = [];
+            if (loggedInRole === 'admin') {
+                selectedOpsForAdmin = Array.from(document.querySelectorAll('.admin-op-cb:checked')).map(cb => cb.value.toLowerCase());
+            }
+
+            const periodExpenses = expenses
+                .filter(e => e.timestamp >= startTs && e.timestamp <= endTs)
+                .filter(e => {
+                    if (loggedInRole === 'admin') return selectedOpsForAdmin.length > 0 ? selectedOpsForAdmin.includes((e.operator || '系統').toLowerCase()) : true;
+                    return (e.operator || '').toLowerCase() === (loggedInBeautician || '').toLowerCase();
+                })
+                .sort((a, b) => b.timestamp - a.timestamp);
+
+            if (periodExpenses.length === 0) { showElement(document.getElementById('emptyExpenseState')); return; }
+            hideElement(document.getElementById('emptyExpenseState'));
+
+            periodExpenses.forEach(exp => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-stone-50/50 transition border-b border-stone-100";
+                const isOut = exp.amount < 0;
+                tr.innerHTML = `
+                    <td class="p-3 text-stone-500 whitespace-nowrap">${formatDate(exp.timestamp)}</td>
+                    <td class="p-3"><span class="bg-gray-100 text-stone-700 px-2 py-0.5 rounded text-xs font-semibold">${exp.category}</span></td>
+                    <td class="p-3 text-right font-bold ${isOut ? 'text-rose-600' : 'text-emerald-600'}">${isOut ? '' : '+'}$${formatNumber(exp.amount)}</td>
+                    <td class="p-3 text-xs text-stone-600 max-w-[200px] truncate" title="${exp.remark}">[${exp.operator || '系統'}] ${exp.remark}</td>
+                    <td class="p-3 text-center"><button class="btn-delete-expense text-rose-500 hover:text-rose-700 font-bold" data-id="${exp.id}"><i class="ph ph-trash text-lg"></i></button></td>
+                `;
+                tr.querySelector('.btn-delete-expense').addEventListener('click', (e) => {
+                    const docId = e.currentTarget.getAttribute('data-id');
+                    showDeleteConfirm(`確認要刪除此筆 [${exp.category}] 金額 $${formatNumber(exp.amount)} 的紀錄嗎？`, async () => {
+                        try {
+                            await deleteDoc(getStoreDocRef('beauty_expenses', docId));
                             document.getElementById('btnGenerateReport').click();
+                            renderExpensesList();
+                        } catch (err) {
+                            openCustomDialog({ title: "錯誤", message: "刪除失敗: " + err.message, confirmText: "確定", cancelText: false });
                         }
                     });
                 });
+                table.appendChild(tr);
             });
         }
 
