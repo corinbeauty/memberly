@@ -882,11 +882,16 @@
             </div>
 
             <!-- 群組篩選列 -->
-            <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-bold text-stone-600">依群組篩選：</span>
-                <select id="filterOperatorGroup" class="p-1.5 text-xs border border-stone-200 rounded-lg bg-white outline-none">
-                    <option value="ALL">全部群組</option>
-                </select>
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold text-stone-600">依群組篩選：</span>
+                    <select id="filterOperatorGroup" class="p-1.5 text-xs border border-stone-200 rounded-lg bg-white outline-none">
+                        <option value="ALL">全部群組</option>
+                    </select>
+                </div>
+                <button type="button" id="btnCleanupDuplicateOps" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-xs font-bold transition flex items-center gap-1">
+                    <i class="ph ph-broom text-sm"></i> 一鍵清理重複帳號
+                </button>
             </div>
 
             <div class="border border-stone-200 rounded-xl overflow-hidden bg-white">
@@ -953,17 +958,30 @@
         const APP_ID = "check-balance-13da9"; 
 
         // ==========================================
-        // 核心改造：以網址參數 (?store=xxx) 區分分店資料路徑，前端不顯示店別
+        // 核心改造：依網域 (Domain) 或網址參數 (?store=xxx) 區分分店資料路徑，前端不顯示店別
         // ==========================================
         const urlParams = new URLSearchParams(window.location.search);
-        const STORE_ID = (urlParams.get('store') || urlParams.get('branch') || 'default').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'default';
+        const hostname = (window.location.hostname || '').toLowerCase();
+        let detectedStoreId = (urlParams.get('store') || urlParams.get('branch') || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+        if (!detectedStoreId) {
+            if (hostname.includes('memberly-gamma.vercel.app')) {
+                detectedStoreId = 'mila';
+            } else if (hostname.includes('check-balance-jbiy.vercel.app')) {
+                detectedStoreId = 'default';
+            } else {
+                detectedStoreId = 'default';
+            }
+        }
+        const STORE_ID = detectedStoreId;
         const qrSignSessionId = urlParams.get('qr_sign');
 
-        // 統一取得分店資料集合路徑 (若為 default 則維持原路徑以相容舊資料)
-        function getStoreColRef(colName) {
-            if (STORE_ID === 'default') {
-                return collection(db, 'artifacts', APP_ID, 'public', 'data', colName);
-            }
+        // 群組名稱對應至網域代碼 (讓中文群組名稱也能精準對應)
+        function normalizeGroupToStore(groupName) {
+            const g = (groupName || 'default').trim().toLowerCase();
+            if (['米啦', 'mila'].includes(g)) return 'mila';
+            if (['總部', '一店', 'larmo', 'default'].includes(g)) return 'default';
+            return g;
+        }
             return collection(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_stores', STORE_ID, colName);
         }
 
@@ -1272,10 +1290,10 @@
             if (matchedOps.length > 0) {
                 const validOp = matchedOps.find(o => String(o.password) === pwd && o.status === 'active');
                 if (validOp) {
-                    // 權限檢查：非最高管理者只能登入屬於目前網址群組的帳號
-                    const opGroupNorm = (validOp.group || 'default').trim().toLowerCase();
-                    if (validOp.role !== 'admin' && opGroupNorm !== STORE_ID && !(STORE_ID === 'default' && (opGroupNorm === '總部' || opGroupNorm === '一店' || opGroupNorm === 'default'))) {
-                        return showError('errLogin', '此帳號不屬於目前分店，請確認專屬登入網址');
+                    // 權限檢查：非最高管理者只能登入屬於目前網域/分店的帳號
+                    const opStoreCode = normalizeGroupToStore(validOp.group);
+                    if (validOp.role !== 'admin' && opStoreCode !== STORE_ID) {
+                        return showError('errLogin', '此帳號不屬於目前分店網址，請確認登入網址是否正確');
                     }
                     loggedInBeautician = validOp.username;
                     loggedInRole = validOp.role;
@@ -1288,7 +1306,7 @@
                 }
             }
             if (user === 'Jerry' && pwd === '7310168888') {
-                loggedInBeautician = 'Jerry'; loggedInRole = 'admin'; loggedInGroup = 'default';
+                loggedInBeautician = 'Jerry'; loggedInRole = 'admin'; loggedInGroup = '總部';
                 closeModal('modalLogin'); updateRBACUI(); switchView('list');
                 return;
             }
@@ -1334,10 +1352,12 @@
                     if (snapshot.empty && !window._isSeedingOperators) {
                         window._isSeedingOperators = true;
                         const defaults = [
-                            { username: "Jerry", password: "7310168888", role: "admin", commission: 100, status: "active", group: "default" },
-                            { username: "LARMO", password: "8888", role: "beautician", commission: 100, status: "active", group: "default" },
-                            { username: "小Q", password: "9999", role: "beautician", commission: 40, status: "active", group: "default" },
-                            { username: "Boss", password: "1234", role: "owner", commission: 0, status: "active", group: "default" }
+                            { username: "Jerry", password: "7310168888", role: "admin", commission: 100, status: "active", group: "總部" },
+                            { username: "Larmo", password: "8888", role: "owner", commission: 100, status: "active", group: "LARMO" },
+                            { username: "Boss", password: "1234", role: "owner", commission: 0, status: "active", group: "一店" },
+                            { username: "小Q", password: "9999", role: "beautician", commission: 40, status: "active", group: "一店" },
+                            { username: "ice", password: "8888", role: "owner", commission: 100, status: "active", group: "米啦" },
+                            { username: "vicky", password: "8888", role: "owner", commission: 100, status: "active", group: "米啦" }
                         ];
                         Promise.all(defaults.map(op => addDoc(getOperatorsColRef(), op))).finally(() => { window._isSeedingOperators = false; });
                     }
@@ -2106,6 +2126,48 @@
         document.getElementById('btnOpenOperatorsView').addEventListener('click', () => { resetOperatorForm(); openModal('modalOperators'); });
         document.getElementById('filterOperatorGroup').addEventListener('change', renderOperatorsList);
 
+        // 一鍵清理重複帳號（只保留唯一一筆，並移除不在這 6 位名單外的舊重複資料）
+        document.getElementById('btnCleanupDuplicateOps').addEventListener('click', async () => {
+            openCustomDialog({
+                title: "確認清理重複帳號",
+                message: "這會自動刪除資料庫中重複的帳號，只保留唯一一筆（優先保留啟用中的帳號）。確定要執行嗎？",
+                confirmText: "立即清理",
+                cancelText: "取消",
+                onConfirm: async () => {
+                    try {
+                        const seen = new Map();
+                        const toDelete = [];
+                        operators.forEach(op => {
+                            const key = (op.username || '').trim().toLowerCase();
+                            if (!key) { toDelete.push(op.id); return; }
+                            if (!seen.has(key)) {
+                                seen.set(key, op);
+                            } else {
+                                const existing = seen.get(key);
+                                if (existing.status !== 'active' && op.status === 'active') {
+                                    toDelete.push(existing.id);
+                                    seen.set(key, op);
+                                } else {
+                                    toDelete.push(op.id);
+                                }
+                            }
+                        });
+                        for (const id of toDelete) {
+                            await deleteDoc(getOperatorDocRef(id));
+                        }
+                        openCustomDialog({
+                            title: "清理完成",
+                            message: `✅ 已移除 <b>${toDelete.length}</b> 筆重複帳號，目前保留 <b>${seen.size}</b> 位不重複人員。`,
+                            confirmText: "太棒了",
+                            cancelText: false
+                        });
+                    } catch (err) {
+                        openCustomDialog({ title: "清理失敗", message: err.message, confirmText: "確定", cancelText: false });
+                    }
+                }
+            });
+        });
+
         function resetOperatorForm() {
             document.getElementById('opEditId').value = ''; document.getElementById('opUsername').value = ''; document.getElementById('opUsername').disabled = false;
             document.getElementById('opPassword').value = ''; document.getElementById('opRole').value = 'beautician'; document.getElementById('opRole').disabled = false;
@@ -2140,13 +2202,23 @@
             const filterSel = document.getElementById('filterOperatorGroup');
             if (!tbody) return;
             
-            const allGroups = [...new Set(operators.map(o => o.group || 'default'))];
+            // 先去重，避免畫面出現一堆重複帳號
+            const uniqueMap = new Map();
+            operators.forEach(op => {
+                const key = (op.username || '').trim().toLowerCase();
+                if (!uniqueMap.has(key) || (uniqueMap.get(key).status !== 'active' && op.status === 'active')) {
+                    uniqueMap.set(key, op);
+                }
+            });
+            const uniqueOps = Array.from(uniqueMap.values());
+
+            const allGroups = [...new Set(uniqueOps.map(o => o.group || 'default'))];
             const prevFilter = filterSel.value || 'ALL';
-            filterSel.innerHTML = `<option value="ALL">全部群組 (${operators.length})</option>` + allGroups.map(g => `<option value="${g}" ${prevFilter===g?'selected':''}>${g}</option>`).join('');
+            filterSel.innerHTML = `<option value="ALL">全部群組 (${uniqueOps.length})</option>` + allGroups.map(g => `<option value="${g}" ${prevFilter===g?'selected':''}>${g}</option>`).join('');
             const activeFilter = filterSel.value;
 
             tbody.innerHTML = '';
-            operators.filter(o => activeFilter === 'ALL' || (o.group || 'default') === activeFilter).forEach(op => {
+            uniqueOps.filter(o => activeFilter === 'ALL' || (o.group || 'default') === activeFilter).forEach(op => {
                 const tr = document.createElement('tr'); tr.className = "hover:bg-stone-50 border-b border-stone-100";
                 const isJerry = op.username.toLowerCase() === 'jerry';
                 const roleLabel = { admin: '最高管理', owner: '老闆', beautician: '美容師' }[op.role] || op.role;
