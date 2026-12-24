@@ -211,6 +211,15 @@
             
             <!-- VIEW 1: MEMBER LIST -->
             <div id="viewList" class="hidden space-y-4">
+                <!-- 僅最高管理者(總部)登入後可見的分店資料切換器 -->
+                <div id="adminStoreSwitcher" class="hidden bg-amber-50 border border-amber-200 p-3 rounded-xl flex items-center justify-between gap-2 text-sm">
+                    <span class="font-bold text-amber-900 flex items-center gap-1"><i class="ph ph-buildings text-lg"></i> 總部檢視分店資料：</span>
+                    <select id="adminStoreSelect" class="p-1.5 border border-amber-300 rounded-lg bg-white text-stone-800 font-bold outline-none">
+                        <option value="default">主店 (default)</option>
+                        <option value="mila">米啦分店 (mila)</option>
+                    </select>
+                </div>
+
                 <div class="relative">
                     <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xl text-stone-400"></i>
                     <input 
@@ -1055,6 +1064,8 @@
             }
         }
         const STORE_ID = detectedStoreId;
+        let currentViewStoreId = STORE_ID;
+        let activeDataUnsubs = [];
         const qrSignSessionId = urlParams.get('qr_sign');
 
         function normalizeGroupToStore(groupName) {
@@ -1062,6 +1073,22 @@
             if (['米啦', 'mila'].includes(g)) return 'mila';
             if (['總部', '一店', 'larmo', 'default'].includes(g)) return 'default';
             return g;
+        }
+
+        function getStoreColRef(colName) {
+            const sid = currentViewStoreId || STORE_ID;
+            if (sid === 'default') {
+                return collection(db, 'artifacts', APP_ID, 'public', 'data', colName);
+            }
+            return collection(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_stores', sid, colName);
+        }
+
+        function getStoreDocRef(colName, docId) {
+            const sid = currentViewStoreId || STORE_ID;
+            if (sid === 'default') {
+                return doc(db, 'artifacts', APP_ID, 'public', 'data', colName, docId);
+            }
+            return doc(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_stores', sid, colName, docId);
         }
 
         function getStoreColRef(colName) {
@@ -1326,6 +1353,16 @@
                 if (loggedInRole === 'admin') {
                     showElement(DOM.btnOpenOperatorsView);
                     showElement(DOM.btnOpenImportExcel);
+                    const switcher = document.getElementById('adminStoreSwitcher');
+                    const storeSel = document.getElementById('adminStoreSelect');
+                    showElement(switcher);
+                    if (storeSel) {
+                        const dynamicStores = [...new Set(['default', 'mila', ...operators.map(o => normalizeGroupToStore(o.group))])];
+                        storeSel.innerHTML = dynamicStores.map(s => {
+                            const label = s === 'default' ? '主店 (default)' : (s === 'mila' ? '米啦分店 (mila)' : s);
+                            return `<option value="${s}" ${currentViewStoreId === s ? 'selected' : ''}>${label}</option>`;
+                        }).join('');
+                    }
                     const adminOpFilter = document.getElementById('adminOperatorFilter');
                     const adminOpCbs = document.getElementById('adminOperatorCheckboxes');
                     showElement(adminOpFilter);
@@ -1337,6 +1374,7 @@
                 } else {
                     hideElement(DOM.btnOpenOperatorsView);
                     hideElement(DOM.btnOpenImportExcel);
+                    hideElement(document.getElementById('adminStoreSwitcher'));
                     hideElement(document.getElementById('adminOperatorFilter'));
                 }
 
@@ -1411,25 +1449,29 @@
         function fetchData() {
             if (!currentUser) return;
             try {
-                onSnapshot(getStoreColRef('beauty_members'), (snapshot) => {
+                // 先取消舊的分店監聽，避免切換分店時資料混在一起
+                activeDataUnsubs.forEach(fn => { try { fn(); } catch (e) {} });
+                activeDataUnsubs = [];
+
+                activeDataUnsubs.push(onSnapshot(getStoreColRef('beauty_members'), (snapshot) => {
                     members = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
                     mergeData();
-                }, (err) => console.error("Members snapshot error:", err));
+                }, (err) => console.error("Members snapshot error:", err)));
 
-                onSnapshot(getStoreColRef('beauty_transactions'), (snapshot) => {
+                activeDataUnsubs.push(onSnapshot(getStoreColRef('beauty_transactions'), (snapshot) => {
                     transactions = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
                     mergeData();
-                }, (err) => console.error("Transactions snapshot error:", err));
+                }, (err) => console.error("Transactions snapshot error:", err)));
 
-                onSnapshot(getStoreColRef('beauty_consultations'), (snapshot) => {
+                activeDataUnsubs.push(onSnapshot(getStoreColRef('beauty_consultations'), (snapshot) => {
                     consultations = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
                     mergeData();
-                }, (err) => console.error("Consultations snapshot error:", err));
+                }, (err) => console.error("Consultations snapshot error:", err)));
 
-                onSnapshot(getStoreColRef('beauty_expenses'), (snapshot) => {
+                activeDataUnsubs.push(onSnapshot(getStoreColRef('beauty_expenses'), (snapshot) => {
                     expenses = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
                     if (currentActiveViewId === 'report' && currentReportTab === 'expenses') renderExpensesList();
-                }, (err) => console.error("Expenses snapshot error:", err));
+                }, (err) => console.error("Expenses snapshot error:", err)));
 
                 onSnapshot(getOperatorsColRef(), (snapshot) => {
                     operators = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
@@ -2298,6 +2340,13 @@
         document.getElementById('btnTabCommission').addEventListener('click', () => switchReportTab('commission'));
         document.getElementById('btnTabExpenses').addEventListener('click', () => switchReportTab('expenses'));
         DOM.searchInput.addEventListener('input', renderMembers);
+
+        document.getElementById('adminStoreSelect')?.addEventListener('change', (e) => {
+            if (loggedInRole !== 'admin') return;
+            currentViewStoreId = e.target.value;
+            selectedMember = null;
+            fetchData();
+        });
 
         document.addEventListener('keydown', (e) => {
             const openModalEl = Array.from(document.querySelectorAll('[id^="modal"]')).find(el => !el.classList.contains('hidden'));
