@@ -56,7 +56,6 @@
             </div>
             
             <div id="clientSignBody" class="p-5 space-y-4">
-                <!-- 細項資訊區 -->
                 <div class="bg-stone-50 p-4 rounded-xl border border-stone-200 space-y-2.5 text-sm">
                     <div class="flex justify-between border-b border-stone-200 pb-2">
                         <span class="text-stone-500">會員姓名</span>
@@ -88,7 +87,6 @@
                     </div>
                 </div>
 
-                <!-- 簽名區 -->
                 <div>
                     <label class="block text-sm font-bold text-stone-700 mb-2 flex items-center justify-between">
                         <span><i class="ph ph-pen-nib text-pink-600"></i> 顧客電子簽名確認 <span class="text-red-500">*</span></span>
@@ -107,7 +105,6 @@
                 </button>
             </div>
 
-            <!-- 完成或失效狀態顯示 -->
             <div id="clientSignStatus" class="hidden p-8 text-center space-y-4">
                 <div id="csStatusIcon" class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
                     <i class="ph ph-check-circle text-4xl"></i>
@@ -137,7 +134,6 @@
                         </h1>
                     </div>
                     
-                    <!-- 收合選單按鈕區 -->
                     <div class="flex items-center">
                         <button id="btnToggleTopMenuDesktop" class="hidden sm:block p-1.5 ml-3 text-stone-400 hover:text-pink-600 rounded-lg bg-stone-50 hover:bg-pink-50 transition border border-stone-200" title="收合/展開選單">
                             <i id="iconToggleTopMenuDesktop" class="ph ph-arrows-in-line-horizontal text-xl"></i>
@@ -156,7 +152,7 @@
 
                     <button id="btnOpenOperatorsView" class="hidden items-center justify-center gap-1 bg-amber-100 text-amber-800 border border-amber-200 hover:bg-amber-200 px-3 py-2 rounded-lg text-sm font-semibold transition shadow-sm">
                         <i class="ph ph-users-three text-lg"></i>
-                        <span>帳號管理</span>
+                        <span>帳號與店別</span>
                     </button>
 
                     <button id="btnOpenReport" class="hidden items-center justify-center gap-1 bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 px-3 py-2 rounded-lg text-sm font-medium transition shadow-sm">
@@ -169,10 +165,7 @@
                         <span>顧客諮詢表</span>
                     </button>
                     
-                    <!-- 登入狀態區塊 -->
-                    <div id="authStatusArea" class="flex items-center justify-center gap-2">
-                        <!-- 按鈕由 JS 動態生成 -->
-                    </div>
+                    <div id="authStatusArea" class="flex items-center justify-center gap-2"></div>
                     
                     <button id="btnAddMemberView" class="hidden items-center justify-center gap-1 bg-pink-600 hover:bg-pink-700 text-white px-3 py-2 rounded-lg text-sm font-medium transition shadow-sm">
                         <i class="ph ph-user-plus text-lg"></i>
@@ -186,6 +179,40 @@
             
             <!-- VIEW 1: MEMBER LIST -->
             <div id="viewList" class="hidden space-y-4">
+                
+                <!-- 最高權限後台專用：店別與帳號分類篩選列 (非最高權限完全隱藏) -->
+                <div id="storeFilterPanel" class="hidden bg-white p-4 rounded-2xl shadow-sm border border-pink-100 space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-lg bg-pink-50 text-pink-700 border border-pink-200">
+                                <i class="ph ph-storefront text-base"></i>
+                                <span id="currentScopeStoreLabel">檢視範圍：全部店別</span>
+                            </span>
+                            <span id="currentScopeCountLabel" class="text-xs text-stone-500 font-medium">共 0 位會員</span>
+                        </div>
+                        
+                        <!-- 最高權限：一鍵歸戶舊會員按鈕 (當偵測到無 store 欄位的舊資料時顯示) -->
+                        <button id="btnMigrateLegacyMembers" class="hidden text-xs bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 px-3 py-1.5 rounded-lg font-bold transition flex items-center gap-1">
+                            <i class="ph ph-database"></i> 將 <span id="legacyCountNum">0</span> 筆舊會員正式寫入「一店」
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-stone-100">
+                        <div id="filterStoreWrapper">
+                            <label class="block text-xs font-semibold text-stone-500 mb-1">依店別分類顯示 (後台管理)</label>
+                            <select id="filterStoreSelect" class="w-full p-2.5 text-sm border border-stone-200 rounded-xl bg-stone-50 focus:bg-white focus:ring-2 focus:ring-pink-500 outline-none font-medium text-stone-700">
+                                <option value="ALL">全部店別</option>
+                            </select>
+                        </div>
+                        <div id="filterAccountWrapper">
+                            <label class="block text-xs font-semibold text-stone-500 mb-1">依帳號分類顯示 (後台管理)</label>
+                            <select id="filterAccountSelect" class="w-full p-2.5 text-sm border border-stone-200 rounded-xl bg-stone-50 focus:bg-white focus:ring-2 focus:ring-pink-500 outline-none font-medium text-stone-700">
+                                <option value="ALL">全部帳號</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="relative">
                     <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xl text-stone-400"></i>
                     <input 
@@ -197,16 +224,12 @@
                 </div>
                 
                 <div id="noticeNotLoggedIn" class="bg-amber-50 text-amber-700 border border-amber-200 p-3 rounded-xl text-sm flex items-center gap-2">
-                    <i class="ph ph-info text-lg"></i> 目前為「檢視模式」。若需新增會員或結帳儲值，請先登入。
+                    <i class="ph ph-lock-key text-lg"></i> 會員資料採權限隔離保護，請先登入員工帳號以檢視會員名單。
                 </div>
 
                 <div class="bg-white rounded-2xl shadow-sm border border-stone-100 overflow-hidden min-h-[300px]">
-                    <ul id="memberList" class="divide-y divide-stone-100">
-                        <!-- Members rendered via JS -->
-                    </ul>
-                    <div id="emptyListState" class="hidden p-10 text-center text-stone-500 flex flex-col items-center justify-center min-h-[300px]">
-                        <!-- Content injected via JS -->
-                    </div>
+                    <ul id="memberList" class="divide-y divide-stone-100"></ul>
+                    <div id="emptyListState" class="hidden p-10 text-center text-stone-500 flex flex-col items-center justify-center min-h-[300px]"></div>
                 </div>
             </div>
 
@@ -218,7 +241,11 @@
                             -
                         </div>
                         <div class="min-w-0 flex-1">
-                            <h2 id="detailName" class="text-2xl font-bold text-stone-800 truncate">姓名</h2>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h2 id="detailName" class="text-2xl font-bold text-stone-800 truncate">姓名</h2>
+                                <!-- 最高權限專屬：快速變更會員店別歸屬 -->
+                                <select id="detailStoreSelect" class="hidden text-xs font-bold px-2 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-300 outline-none cursor-pointer" title="變更所屬店別"></select>
+                            </div>
                             <div class="text-stone-500 font-mono text-sm sm:text-base flex flex-wrap items-center gap-2 mt-1">
                                 <span id="detailPhone">電話</span>
                                 <span class="text-stone-300">|</span>
@@ -271,9 +298,7 @@
                         <i class="ph ph-clipboard-text text-xl text-purple-600"></i>
                         <h3 class="font-bold text-stone-800 text-lg">顧客諮詢表紀錄 (自動建檔)</h3>
                     </div>
-                    <div id="memberConsultationList" class="p-4 sm:p-5 text-sm divide-y divide-stone-100">
-                        <!-- Consultations rendered via JS -->
-                    </div>
+                    <div id="memberConsultationList" class="p-4 sm:p-5 text-sm divide-y divide-stone-100"></div>
                 </div>
 
                 <div class="bg-white rounded-2xl shadow-sm border border-stone-100 overflow-hidden">
@@ -295,9 +320,7 @@
                                     <th class="p-4 font-medium border-b border-stone-100">確認簽名 / 備註</th>
                                 </tr>
                             </thead>
-                            <tbody id="transactionList" class="divide-y divide-stone-100 text-sm">
-                                <!-- Transactions rendered via JS -->
-                            </tbody>
+                            <tbody id="transactionList" class="divide-y divide-stone-100 text-sm"></tbody>
                         </table>
                         <div id="emptyTxState" class="hidden p-8 text-center text-stone-400">尚無交易紀錄</div>
                     </div>
@@ -362,14 +385,13 @@
                                     </div>
                                 </div>
 
-                                <!-- 追加欄位：推薦人電話 (醒目底色標示，自動比對會員) -->
+                                <!-- 推薦人電話 (限同店會員比對) -->
                                 <div class="col-span-1 sm:col-span-2 bg-gradient-to-r from-amber-50 to-orange-50 p-4 rounded-xl border-2 border-amber-300 shadow-sm transition-all">
                                     <div class="flex items-center justify-between mb-1.5">
                                         <label class="block text-sm font-bold text-amber-900 flex items-center gap-1">
                                             <i class="ph ph-user-plus text-amber-600 text-lg"></i>
                                             <span>推薦人電話</span>
                                         </label>
-                                        <!-- 即時比對會員結果亮字顯示 -->
                                         <span id="referrerCheckResult" class="text-xs font-bold px-2 py-0.5 rounded transition"></span>
                                     </div>
                                     <input 
@@ -493,7 +515,6 @@
                             <p class="text-sm text-stone-500" id="reportSubtitle">店務與業績綜合區塊</p>
                         </div>
                         
-                        <!-- 報表與店務分頁切換按鈕 -->
                         <div id="reportTabContainer" class="flex bg-stone-100 p-1 rounded-xl w-full sm:w-auto">
                             <button id="btnTabCommission" class="flex-1 sm:flex-none px-4 py-2 text-sm font-medium rounded-lg bg-white shadow text-stone-800">
                                 <i class="ph ph-users-three"></i> 業績抽成結算
@@ -504,7 +525,6 @@
                         </div>
                     </div>
 
-                    <!-- 日期區間選擇 -->
                     <div class="flex justify-between w-full mb-1 items-end">
                         <label class="block text-sm font-medium text-stone-700">選擇結算區間</label>
                         <div class="space-x-2">
@@ -530,7 +550,6 @@
                     <!-- 分頁內容 1: 業績抽成結算 -->
                     <div id="tabCommissionContent" class="space-y-6">
                         
-                        <!-- 推薦好友消費累積回饋金制度 (確認級距對照表) -->
                         <div class="bg-gradient-to-r from-amber-50 via-orange-50 to-amber-50 p-5 rounded-2xl border border-amber-200 shadow-sm">
                             <div class="flex items-center justify-between mb-3 border-b border-amber-200 pb-2">
                                 <h3 class="font-bold text-amber-900 text-base flex items-center gap-2">
@@ -562,10 +581,16 @@
                             </div>
                         </div>
 
-                        <!-- 最高權限專屬帳號過濾器 -->
-                        <div id="adminOperatorFilter" class="hidden w-full bg-stone-50 p-4 rounded-xl border border-stone-200 shadow-sm mb-4">
-                            <label class="block text-sm font-bold text-stone-700 mb-3"><i class="ph ph-users-three text-amber-600"></i> 選擇要合併結算的帳號 (最高權限專屬)</label>
-                            <div id="adminOperatorCheckboxes" class="flex flex-wrap gap-3"></div>
+                        <!-- 最高權限專屬：店別與帳號合併過濾器 -->
+                        <div id="adminOperatorFilter" class="hidden w-full bg-stone-50 p-4 rounded-xl border border-stone-200 shadow-sm mb-4 space-y-3">
+                            <div>
+                                <label class="block text-xs font-bold text-stone-600 mb-2"><i class="ph ph-storefront text-pink-600"></i> 依店別快速篩選</label>
+                                <div id="adminReportStoreButtons" class="flex flex-wrap gap-2"></div>
+                            </div>
+                            <div class="pt-2 border-t border-stone-200">
+                                <label class="block text-sm font-bold text-stone-700 mb-2"><i class="ph ph-users-three text-amber-600"></i> 選擇要合併結算的帳號 (最高權限專屬)</label>
+                                <div id="adminOperatorCheckboxes" class="flex flex-wrap gap-3"></div>
+                            </div>
                         </div>
 
                         <div id="reportResults" class="hidden space-y-6">
@@ -596,9 +621,7 @@
                                                 <th class="p-3 text-center border-b border-amber-200">一鍵入帳 (最高權限)</th>
                                             </tr>
                                         </thead>
-                                        <tbody id="referrerAuditTbody" class="divide-y divide-stone-100 text-sm">
-                                            <!-- Rendered via JS -->
-                                        </tbody>
+                                        <tbody id="referrerAuditTbody" class="divide-y divide-stone-100 text-sm"></tbody>
                                     </table>
                                 </div>
                                 <div id="emptyReferrerAuditState" class="p-6 text-center text-stone-400 text-sm hidden">此區間尚無推薦人消費紀錄</div>
@@ -616,9 +639,7 @@
                                                 <th class="p-3 text-right border-b border-stone-200">核對總金額</th>
                                             </tr>
                                         </thead>
-                                        <tbody id="paymentSummaryTbody" class="divide-y divide-stone-100">
-                                            <!-- Rendered via JS -->
-                                        </tbody>
+                                        <tbody id="paymentSummaryTbody" class="divide-y divide-stone-100"></tbody>
                                     </table>
                                 </div>
                             </div>
@@ -629,7 +650,6 @@
                     <div id="tabExpensesContent" class="hidden space-y-6">
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                             
-                            <!-- 新增收支項目表單 -->
                             <div class="md:col-span-1 bg-stone-50 p-5 rounded-2xl border border-stone-200 space-y-4">
                                 <h3 class="font-bold text-stone-800 text-base flex items-center gap-1">
                                     <i class="ph ph-plus-circle text-emerald-600"></i> 新增收支項目
@@ -667,7 +687,6 @@
                                 </button>
                             </div>
 
-                            <!-- 本期損益(P&L)試算與歷史記帳簿 -->
                             <div class="md:col-span-2 space-y-6">
                                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                     <div class="bg-white p-4 rounded-xl border border-stone-200 shadow-sm">
@@ -697,9 +716,7 @@
                                                     <th class="p-3 font-medium text-center">操作</th>
                                                 </tr>
                                             </thead>
-                                            <tbody id="expenseListTable" class="divide-y divide-stone-100 text-sm">
-                                                <!-- Expenses list rendered via JS -->
-                                            </tbody>
+                                            <tbody id="expenseListTable" class="divide-y divide-stone-100 text-sm"></tbody>
                                         </table>
                                         <div id="emptyExpenseState" class="p-8 text-center text-stone-400 hidden">此期間尚無任何收支紀錄</div>
                                     </div>
@@ -712,7 +729,6 @@
 
         </main>
 
-        <!-- 頁尾版權宣告 -->
         <footer class="py-4 text-center text-xs text-stone-400 font-medium shrink-0 border-t border-stone-100 bg-stone-50">
             原點數位科技 &copy; 2026 All rights reserved.
         </footer>
@@ -764,6 +780,12 @@
             <div class="p-5 space-y-4">
                 <div id="errAddMember" class="hidden p-3 bg-red-50 text-red-600 text-sm rounded-lg flex items-center gap-2"></div>
                 <div class="grid grid-cols-2 gap-4">
+                    <div id="newMemStoreWrapper" class="col-span-2 hidden">
+                        <label class="block text-sm font-medium text-stone-700 mb-1">歸屬店別 <span class="text-red-500">*</span></label>
+                        <select id="newMemStore" class="w-full p-3 border border-pink-200 rounded-xl focus:ring-2 focus:ring-pink-500 outline-none bg-pink-50/40 font-bold text-pink-800">
+                            <option value="一店">一店</option>
+                        </select>
+                    </div>
                     <div class="col-span-2 sm:col-span-1">
                         <label class="block text-sm font-medium text-stone-700 mb-1">會員姓名 <span class="text-red-500">*</span></label>
                         <input type="text" id="newMemName" class="w-full p-3 border border-stone-200 rounded-xl focus:ring-2 focus:ring-pink-500 outline-none" placeholder="例: 林美麗" />
@@ -808,7 +830,6 @@
                         </div>
                     </div>
 
-                    <!-- 新增：本次服務部位選擇 (自動計算扣儲值金時的滿額點數：1部位1點，V/I/O合算1點) -->
                     <div class="bg-amber-50/60 p-3.5 rounded-xl border border-amber-200 space-y-2">
                         <div class="flex items-center justify-between">
                             <label class="text-xs font-bold text-amber-900 flex items-center gap-1">
@@ -874,7 +895,6 @@
                             <input type="number" id="txPoints" class="w-full p-3 border border-stone-200 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none font-bold text-amber-700" placeholder="0" />
                         </div>
                         
-                        <!-- 補單日期選擇 (移至上方以平衡版面) -->
                         <div class="col-span-2 sm:col-span-2">
                             <label class="block text-sm font-medium text-stone-700 mb-1 text-blue-600 flex items-center gap-1">
                                 <i class="ph ph-calendar-plus text-lg"></i> 補單日期時間 <span class="text-xs text-stone-400 font-normal ml-1">(當下結帳請留空)</span>
@@ -882,7 +902,6 @@
                             <input type="datetime-local" id="txCustomDate" class="w-full p-3 border border-stone-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none bg-blue-50/30 text-stone-700 transition" />
                         </div>
                         
-                        <!-- 暗沉拜拜堂數異動 (改為獨立區塊且分拆新增/使用) -->
                         <div class="col-span-2 bg-cyan-50/40 p-4 border border-cyan-200 rounded-xl space-y-3">
                             <div class="flex justify-between items-center border-b border-cyan-100 pb-2">
                                 <label class="block text-sm font-medium text-cyan-800 font-bold flex items-center gap-1"><i class="ph ph-magic-wand text-lg"></i> 暗沉拜拜堂數異動</label>
@@ -911,7 +930,6 @@
                         </div>
                     </div>
                     
-                    <!-- 結帳備註說明 -->
                     <div class="pt-2 border-t border-stone-100">
                         <label class="block text-sm font-medium text-stone-700 mb-1">
                             結帳備註說明 <span id="txRemarkAsterisk" class="hidden text-rose-500">*</span>
@@ -922,7 +940,6 @@
                         </div>
                     </div>
 
-                    <!-- 即時結帳預覽區 -->
                     <div class="bg-stone-50 p-4 rounded-xl border border-stone-200 space-y-2 relative overflow-hidden">
                         <div class="flex justify-between text-sm">
                             <span class="text-stone-500">可用總儲值 (原餘額+本次儲值與贈送)</span>
@@ -937,7 +954,7 @@
                             <span id="lblRemainingBalance" class="text-stone-800">$0</span>
                         </div>
                     </div>
-                    <!-- 差額區 -->
+
                     <div id="shortfallSection" class="hidden bg-red-50 p-4 rounded-xl border border-red-200 space-y-3">
                         <div class="flex justify-between text-sm font-bold text-red-800 pb-2">
                             <span>儲值金餘額不足，尚欠差額</span>
@@ -954,7 +971,7 @@
                         </div>
                     </div>
                 </div>
-                <!-- Signature Pad & QR Option -->
+
                 <div class="pt-4 border-t border-stone-100">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
                         <label class="flex items-center gap-2 cursor-pointer p-3 bg-purple-50 text-purple-900 rounded-xl border border-purple-200 hover:bg-purple-100/70 transition">
@@ -989,7 +1006,7 @@
         </div>
     </div>
 
-    <!-- 2-1. Points Confirmation Modal (有扣儲值金時跳出確認與微調點數方塊) -->
+    <!-- 2-1. Points Confirmation Modal -->
     <div id="modalPointsConfirm" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4 z-[65]">
         <div class="bg-white rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden p-6 text-center border border-amber-200">
             <div class="w-16 h-16 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto mb-3 shadow-inner">
@@ -1022,7 +1039,7 @@
         </div>
     </div>
 
-    <!-- 2-2. One-Time QR Code Modal (讓客人掃描電子簽名或現場切換簽名) -->
+    <!-- 2-2. One-Time QR Code Modal -->
     <div id="modalQRSign" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4 z-[75] overflow-y-auto">
         <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden my-8 border border-purple-200">
             <div class="bg-gradient-to-r from-purple-600 to-pink-600 p-4 text-white flex justify-between items-center">
@@ -1039,13 +1056,11 @@
             </div>
 
             <div class="p-5 space-y-4">
-                <!-- QR Code 顯示區 -->
                 <div class="flex flex-col items-center justify-center bg-stone-50 p-4 rounded-2xl border border-stone-200">
                     <div id="qrcodeContainer" class="p-3 bg-white rounded-xl shadow-sm border border-stone-100 flex items-center justify-center min-h-[200px] min-w-[200px]"></div>
                     <p class="text-xs text-stone-500 mt-2 font-medium text-center">掃描後將顯示完整消費明細與電子簽名板<br><span class="text-rose-500">(簽名完成後此 QR 即刻失效)</span></p>
                 </div>
 
-                <!-- QR 包含的細項預覽 -->
                 <div class="bg-purple-50/50 p-3.5 rounded-xl border border-purple-100 text-xs space-y-1.5">
                     <div class="font-bold text-purple-900 mb-1 flex items-center gap-1"><i class="ph ph-receipt"></i> QR 內含結帳確認明細：</div>
                     <div class="flex justify-between"><span class="text-stone-500">項目：</span><span id="qrSummaryItems" class="font-bold text-stone-800 text-right">-</span></div>
@@ -1054,7 +1069,6 @@
                     <div class="flex justify-between"><span class="text-stone-500">點數細項：</span><span id="qrSummaryPoints" class="font-bold text-amber-600 text-right">-</span></div>
                 </div>
 
-                <!-- 備用方案：若客人手機不便掃描，可直接展開本機簽名 -->
                 <div class="pt-2 border-t border-stone-100 flex flex-col gap-2">
                     <button type="button" id="btnSwitchToLocalSign" class="w-full py-2.5 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1">
                         <i class="ph ph-device-tablet-camera text-base"></i> 顧客不便掃描？點此直接於本機螢幕簽名
@@ -1203,9 +1217,7 @@
                 </div>
                 <div>
                     <label class="block text-xs text-stone-500 mb-1">操作美容師</label>
-                    <select id="editTxOperator" class="w-full p-3 border border-stone-200 rounded-xl bg-white outline-none">
-                        <!-- Populated dynamically -->
-                    </select>
+                    <select id="editTxOperator" class="w-full p-3 border border-stone-200 rounded-xl bg-white outline-none"></select>
                 </div>
                 <div>
                     <label class="block text-xs text-stone-500 mb-1">備註說明</label>
@@ -1258,7 +1270,7 @@
     <div id="modalOperators" class="fixed inset-y-0 right-0 w-full sm:w-[500px] bg-white shadow-2xl border-l border-stone-200 transform translate-x-full transition-transform duration-300 z-[60] flex flex-col hidden">
         <div class="p-5 border-b border-stone-100 flex justify-between items-center bg-stone-50 shrink-0">
             <h3 class="font-bold text-lg text-stone-800 flex items-center gap-2">
-                <i class="ph ph-users-three text-xl text-pink-600"></i> 員工與帳號權限管理
+                <i class="ph ph-users-three text-xl text-pink-600"></i> 員工帳號與店別歸屬管理
             </h3>
             <button class="modal-close text-stone-400 hover:text-stone-600 bg-stone-200 hover:bg-stone-300 p-1 rounded-md transition"><i class="ph ph-x text-xl"></i></button>
         </div>
@@ -1289,8 +1301,9 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs text-stone-500 mb-1">所屬群組 (分店/團隊) *</label>
-                        <input type="text" id="opGroup" class="w-full p-2 border border-stone-200 rounded-lg outline-none" placeholder="例如: 總店" />
+                        <label class="block text-xs text-stone-500 mb-1">所屬店別 (分店隔離依據) *</label>
+                        <input type="text" id="opGroup" list="storeSuggestions" class="w-full p-2 border border-stone-200 rounded-lg outline-none" placeholder="例如: 一店、二店" />
+                        <datalist id="storeSuggestions"></datalist>
                     </div>
                     <div>
                         <label class="block text-xs text-stone-500 mb-1">抽成比例 (%) *</label>
@@ -1308,15 +1321,14 @@
                     <thead>
                         <tr class="bg-stone-50 text-stone-500 text-xs font-semibold">
                             <th class="p-3 border-b border-stone-100">帳號</th>
-                            <th class="p-3 border-b border-stone-100">群組</th>
+                            <th class="p-3 border-b border-stone-100">店別</th>
                             <th class="p-3 border-b border-stone-100">權限級別</th>
                             <th class="p-3 border-b border-stone-100 text-center">抽成 (%)</th>
                             <th class="p-3 border-b border-stone-100 text-center">狀態</th>
                             <th class="p-3 border-b border-stone-100 text-center">操作</th>
                         </tr>
                     </thead>
-                    <tbody id="operatorsTableBody" class="divide-y divide-stone-100">
-                    </tbody>
+                    <tbody id="operatorsTableBody" class="divide-y divide-stone-100"></tbody>
                 </table>
             </div>
         </div>
@@ -1336,7 +1348,8 @@
                 <p class="font-bold mb-2 flex items-center gap-1"><i class="ph ph-info"></i> 欄位對應說明 (請確保有標題行)</p>
                 <ul class="list-disc pl-5 space-y-1 text-emerald-700">
                     <li><b>姓名</b> 或 <b>Name</b> (必填)</li>
-                    <li><b>電話</b> 或 <b>Phone</b> 或 <b>手機</b> (必填，以手機號碼作為唯一識別)</li>
+                    <li><b>電話</b> 或 <b>Phone</b> 或 <b>手機</b> (必填，同店內以手機號為唯一識別)</li>
+                    <li><b>店別</b> 或 <b>分店</b> (選填，若未填將套用下方預設匯入店別)</li>
                     <li><b>生日</b> (選填，如 1990-01-01)</li>
                     <li><b>居住地區</b> 或 <b>地區</b> (選填)</li>
                     <li><b>本金餘額</b> 或 <b>儲值本金</b> (選填數字)</li>
@@ -1344,6 +1357,13 @@
                     <li><b>滿額點數</b> 或 <b>點數</b> (選填數字)</li>
                     <li><b>暗沉拜拜</b> 或 <b>暗沉拜拜堂數</b> (選填數字)</li>
                 </ul>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-stone-700 mb-1">預設匯入歸屬店別</label>
+                <select id="importDefaultStore" class="w-full p-3 border border-emerald-200 rounded-xl bg-emerald-50/40 font-bold text-emerald-800 outline-none">
+                    <option value="一店">一店</option>
+                </select>
             </div>
 
             <div id="errImportExcel" class="hidden p-3 bg-red-50 text-red-600 text-sm rounded-lg flex items-center gap-2"></div>
@@ -1386,9 +1406,14 @@
         const db = getFirestore(app);
         const APP_ID = "check-balance-13da9"; 
 
-        // URL 參數偵測是否為客人掃描一次性 QR 簽名模式
+        // 既有未標註店別之舊會員，統一預設歸屬為「一店」
+        const DEFAULT_STORE = "一店";
+
+        // URL 參數偵測 (例如 ?store=二店 或 ?qr_sign=xxx)
         const urlParams = new URLSearchParams(window.location.search);
         const qrSignSessionId = urlParams.get('qr_sign');
+        const urlStoreParam = urlParams.get('store');
+        const ACTIVE_URL_STORE = (urlStoreParam && urlStoreParam.trim()) ? urlStoreParam.trim() : DEFAULT_STORE;
 
         // State Variables
         let currentUser = null;
@@ -1403,6 +1428,9 @@
         let loggedInBeautician = null; 
         let loggedInRole = null; 
         let loggedInGroup = null;
+        let selectedFilterStore = 'ALL';
+        let selectedFilterAccount = 'ALL';
+
         let currentActiveViewId = 'consultation'; 
         let currentReportTab = 'commission'; 
         let clockInterval = null;
@@ -1432,6 +1460,158 @@
             noticeNotLoggedIn: document.getElementById('noticeNotLoggedIn')
         };
 
+        // ==========================================
+        // 店別歸屬與權限隔離核心函式
+        // ==========================================
+        function getMemberStore(m) {
+            return (m && m.store && String(m.store).trim()) ? String(m.store).trim() : DEFAULT_STORE;
+        }
+
+        function getConsultStore() {
+            if (loggedInBeautician && loggedInRole !== 'admin') {
+                return loggedInGroup || ACTIVE_URL_STORE;
+            }
+            return ACTIVE_URL_STORE;
+        }
+
+        function getAllStores() {
+            const set = new Set([DEFAULT_STORE]);
+            if (ACTIVE_URL_STORE) set.add(ACTIVE_URL_STORE);
+            operators.forEach(o => {
+                if (o.group && o.group.trim() && o.group.trim() !== '總部' && o.group.trim() !== '未分類') {
+                    set.add(o.group.trim());
+                }
+            });
+            members.forEach(m => {
+                if (m.store && String(m.store).trim()) set.add(String(m.store).trim());
+            });
+            return Array.from(set);
+        }
+
+        function canAccessMember(m) {
+            if (!m || !loggedInBeautician) return false;
+            if (loggedInRole === 'admin') return true;
+            const userStore = loggedInGroup || DEFAULT_STORE;
+            return getMemberStore(m) === userStore;
+        }
+
+        function isMemberRelatedToAccount(member, accountName) {
+            if (!accountName || accountName === 'ALL') return true;
+            const target = accountName.toLowerCase();
+            if ((member.createdBy || '').toLowerCase() === target) return true;
+            return transactions.some(t => t.memberId === member.id && (t.operator || '').toLowerCase() === target);
+        }
+
+        function refreshStoreDropdowns() {
+            const stores = getAllStores();
+
+            // 1. 帳號管理 datalist 建議
+            const datalist = document.getElementById('storeSuggestions');
+            if (datalist) {
+                datalist.innerHTML = stores.map(s => `<option value="${s}"></option>`).join('');
+            }
+
+            // 2. 新增會員 Modal 店別選單 (僅最高權限顯示，一般員工自動歸屬所屬店別)
+            const newMemStoreEl = document.getElementById('newMemStore');
+            const newMemStoreWrapper = document.getElementById('newMemStoreWrapper');
+            if (newMemStoreEl && newMemStoreWrapper) {
+                const prev = newMemStoreEl.value;
+                if (loggedInRole === 'admin') {
+                    showElement(newMemStoreWrapper);
+                    newMemStoreEl.innerHTML = stores.map(s => `<option value="${s}">${s}</option>`).join('');
+                    newMemStoreEl.value = stores.includes(prev) ? prev : (selectedFilterStore !== 'ALL' && stores.includes(selectedFilterStore) ? selectedFilterStore : ACTIVE_URL_STORE);
+                    newMemStoreEl.disabled = false;
+                } else {
+                    hideElement(newMemStoreWrapper);
+                    const userStore = loggedInGroup || ACTIVE_URL_STORE;
+                    newMemStoreEl.innerHTML = `<option value="${userStore}">${userStore}</option>`;
+                    newMemStoreEl.value = userStore;
+                    newMemStoreEl.disabled = true;
+                }
+            }
+
+            // 3. Excel 匯入預設店別選單
+            const importStoreEl = document.getElementById('importDefaultStore');
+            if (importStoreEl) {
+                const prev = importStoreEl.value;
+                importStoreEl.innerHTML = stores.map(s => `<option value="${s}">${s}</option>`).join('');
+                importStoreEl.value = stores.includes(prev) ? prev : ACTIVE_URL_STORE;
+            }
+
+            // 4. 會員列表頂部店別與帳號分類篩選器 (僅最高權限後台使用)
+            const filterStoreEl = document.getElementById('filterStoreSelect');
+            const filterAccountEl = document.getElementById('filterAccountSelect');
+            if (filterStoreEl && filterAccountEl && loggedInRole === 'admin') {
+                filterStoreEl.innerHTML = `<option value="ALL">全部店別 (${stores.length} 店)</option>` + stores.map(s => `<option value="${s}">${s}</option>`).join('');
+                filterStoreEl.value = (selectedFilterStore === 'ALL' || stores.includes(selectedFilterStore)) ? selectedFilterStore : 'ALL';
+                filterStoreEl.disabled = false;
+
+                const activeStore = selectedFilterStore;
+                const visibleOps = [...new Set(
+                    operators
+                        .filter(o => o.status === 'active')
+                        .filter(o => activeStore === 'ALL' ? true : ((o.group || DEFAULT_STORE) === activeStore || o.role === 'admin'))
+                        .map(o => o.username)
+                )];
+
+                filterAccountEl.innerHTML = `<option value="ALL">全部帳號</option>` + visibleOps.map(op => `<option value="${op}">${op}</option>`).join('');
+                filterAccountEl.value = (selectedFilterAccount === 'ALL' || visibleOps.includes(selectedFilterAccount)) ? selectedFilterAccount : 'ALL';
+                filterAccountEl.disabled = false;
+            }
+
+            // 5. 最高權限偵測未寫入 store 欄位的舊會員筆數
+            const btnMigrate = document.getElementById('btnMigrateLegacyMembers');
+            const legacyCountEl = document.getElementById('legacyCountNum');
+            if (btnMigrate && legacyCountEl) {
+                const legacyMembers = members.filter(m => !m.store || !String(m.store).trim());
+                if (loggedInRole === 'admin' && legacyMembers.length > 0) {
+                    legacyCountEl.textContent = legacyMembers.length;
+                    showElement(btnMigrate);
+                } else {
+                    hideElement(btnMigrate);
+                }
+            }
+        }
+
+        // 一鍵將舊會員正式寫入「一店」
+        document.getElementById('btnMigrateLegacyMembers').addEventListener('click', () => {
+            if (loggedInRole !== 'admin') return;
+            const legacyMembers = members.filter(m => !m.store || !String(m.store).trim());
+            if (legacyMembers.length === 0) return;
+
+            openCustomDialog({
+                title: "舊會員統一歸戶確認",
+                message: `系統偵測到 <span class="font-bold text-amber-600">${legacyMembers.length}</span> 筆既有會員尚未寫入店別欄位。<br><br>是否立即將這些既有會員統一歸屬寫入為「<span class="font-bold text-pink-600">${DEFAULT_STORE}</span>」？`,
+                confirmText: "確認寫入",
+                cancelText: "取消",
+                onConfirm: async () => {
+                    try {
+                        await Promise.all(legacyMembers.map(m => robustUpdateMember(m.id, { store: DEFAULT_STORE })));
+                        openCustomDialog({
+                            title: "歸戶完成",
+                            message: `已成功將 ${legacyMembers.length} 筆舊會員歸屬至「${DEFAULT_STORE}」！`,
+                            confirmText: "確定",
+                            cancelText: false
+                        });
+                    } catch (err) {
+                        openCustomDialog({ title: "寫入失敗", message: err.message, confirmText: "確定", cancelText: false });
+                    }
+                }
+            });
+        });
+
+        document.getElementById('filterStoreSelect').addEventListener('change', (e) => {
+            selectedFilterStore = e.target.value;
+            selectedFilterAccount = 'ALL';
+            refreshStoreDropdowns();
+            renderMembers();
+        });
+
+        document.getElementById('filterAccountSelect').addEventListener('change', (e) => {
+            selectedFilterAccount = e.target.value;
+            renderMembers();
+        });
+
         // 計算推薦好友消費累積回饋金級距
         function getReferralRewardTier(totalConsume) {
             if (totalConsume > 50000) return { rate: 0.07, percentStr: "7%" };
@@ -1458,7 +1638,6 @@
         window.openModal = function(id) {
             const modal = document.getElementById(id);
             if(!modal) return;
-            
             modal.querySelectorAll('[id^="err"]').forEach(hideElement);
             
             if (id === 'modalOperators' || id === 'modalImportExcel') {
@@ -1490,7 +1669,6 @@
             isProcessing = false;
         };
 
-        // 點擊背景關閉 Modal
         document.querySelectorAll('[id^="modal"]').forEach(modal => {
             modal.addEventListener('click', (e) => {
                 if (e.target === modal && !['modalOperators', 'modalImportExcel', 'modalQRSign', 'modalPointsConfirm'].includes(modal.id)) {
@@ -1504,15 +1682,9 @@
                 const modalEl = e.target.closest('[id^="modal"]');
                 if (modalEl) {
                     closeModal(modalEl.id);
-                    if (modalEl.id === 'modalAddMember') {
-                        switchView('list');
-                    }
-                    if (modalEl.id === 'modalConfirmDelete') {
-                        pendingDeleteAction = null;
-                    }
-                    if (modalEl.id === 'modalCustomDialog') {
-                        customDialogConfirmAction = null;
-                    }
+                    if (modalEl.id === 'modalAddMember') switchView('list');
+                    if (modalEl.id === 'modalConfirmDelete') pendingDeleteAction = null;
+                    if (modalEl.id === 'modalCustomDialog') customDialogConfirmAction = null;
                 }
             });
         });
@@ -1561,7 +1733,7 @@
             return `${y}-${m}-${day}`;
         }
 
-        // 自訂精美對話框
+        // 自訂對話框
         let customDialogConfirmAction = null;
         window.openCustomDialog = function({title, message, confirmText, cancelText, onConfirm}) {
             document.getElementById('customDialogTitle').innerHTML = title || '提示';
@@ -1604,9 +1776,7 @@
             }
         });
 
-        // ==========================================
-        // Global Delete Transaction Function (交易刪除與反向退回)
-        // ==========================================
+        // 交易刪除與反向退回
         window.deleteTransaction = function(txId) {
             const tx = transactions.find(t => t.id === txId);
             if (!tx) return;
@@ -1620,16 +1790,11 @@
                         const revPoints = -(parseFloat(tx.pointsChange) || 0);
                         const revBrightening = -(parseFloat(tx.brighteningChange) || 0);
 
-                        const newBalance = (member.balance || 0) + revAmount;
-                        const newBonus = (member.bonusBalance || 0) + revBonus;
-                        const newPoints = (member.points || 0) + revPoints;
-                        const newBrightening = (member.brighteningSessions || 0) + revBrightening;
-
                         await updateDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_members', member.id), {
-                            balance: newBalance,
-                            bonusBalance: newBonus,
-                            points: newPoints,
-                            brighteningSessions: newBrightening
+                            balance: (member.balance || 0) + revAmount,
+                            bonusBalance: (member.bonusBalance || 0) + revBonus,
+                            points: (member.points || 0) + revPoints,
+                            brighteningSessions: (member.brighteningSessions || 0) + revBrightening
                         });
                     }
                     
@@ -1639,16 +1804,16 @@
                         document.getElementById('btnGenerateReport').click();
                     }
                 } catch (err) {
-                    alert("刪除失敗: " + err.message);
+                    openCustomDialog({ title: "刪除失敗", message: err.message, confirmText: "確定", cancelText: false });
                 }
             });
         };
 
-        // ==========================================
-        // Clear Application Data Function (登出徹底清除資料)
-        // ==========================================
+        // 登出徹底清除資料
         function clearAllData() {
             selectedMember = null;
+            selectedFilterStore = 'ALL';
+            selectedFilterAccount = 'ALL';
             DOM.searchInput.value = '';
             currentReportTxs = [];
             
@@ -1665,10 +1830,7 @@
                 if (el) el.value = '';
             });
 
-            const checksToClear = [
-                'chkNoConsumeOnlyDeposit', 'consultConsent'
-            ];
-            checksToClear.forEach(id => {
+            ['chkNoConsumeOnlyDeposit', 'consultConsent'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.checked = false;
             });
@@ -1719,6 +1881,7 @@
 
         function updateRBACUI() {
             const authRequiredElements = document.querySelectorAll('.auth-required');
+            const storeFilterPanel = document.getElementById('storeFilterPanel');
             
             if (loggedInBeautician && loggedInRole) {
                 DOM.authStatusArea.innerHTML = `
@@ -1741,13 +1904,15 @@
                     switchView('consultation');
                 });
                 
-                if (loggedInRole === 'admin' || loggedInRole === 'beautician') {
+                if (loggedInRole === 'admin' || loggedInRole === 'beautician' || loggedInRole === 'owner') {
                     showElement(DOM.btnAddMemberView);
                 } else {
                     hideElement(DOM.btnAddMemberView);
                 }
                 
                 hideElement(DOM.noticeNotLoggedIn);
+                if (loggedInRole === 'admin') showElement(storeFilterPanel);
+                else hideElement(storeFilterPanel);
                 authRequiredElements.forEach(el => showElement(el));
 
                 if (loggedInRole === 'admin') {
@@ -1756,14 +1921,42 @@
                     
                     const adminOpFilter = document.getElementById('adminOperatorFilter');
                     const adminOpCbs = document.getElementById('adminOperatorCheckboxes');
+                    const adminStoreBtns = document.getElementById('adminReportStoreButtons');
                     showElement(adminOpFilter);
+
+                    const stores = getAllStores();
+                    if (adminStoreBtns) {
+                        adminStoreBtns.innerHTML = `<button type="button" data-store="ALL" class="admin-report-store-btn px-3 py-1 text-xs font-bold rounded-lg bg-pink-600 text-white shadow-sm">全部店別</button>` +
+                            stores.map(s => `<button type="button" data-store="${s}" class="admin-report-store-btn px-3 py-1 text-xs font-bold rounded-lg bg-white text-stone-600 border border-stone-200 hover:bg-pink-50">${s}</button>`).join('');
+                        
+                        adminStoreBtns.querySelectorAll('.admin-report-store-btn').forEach(btn => {
+                            btn.addEventListener('click', (e) => {
+                                const targetStore = e.currentTarget.getAttribute('data-store');
+                                adminStoreBtns.querySelectorAll('.admin-report-store-btn').forEach(b => {
+                                    b.className = "admin-report-store-btn px-3 py-1 text-xs font-bold rounded-lg bg-white text-stone-600 border border-stone-200 hover:bg-pink-50";
+                                });
+                                e.currentTarget.className = "admin-report-store-btn px-3 py-1 text-xs font-bold rounded-lg bg-pink-600 text-white shadow-sm";
+
+                                document.querySelectorAll('.admin-op-cb').forEach(cb => {
+                                    const opStore = cb.getAttribute('data-store');
+                                    cb.checked = (targetStore === 'ALL' || opStore === targetStore);
+                                });
+                                document.getElementById('btnGenerateReport').click();
+                            });
+                        });
+                    }
+
                     adminOpCbs.innerHTML = '';
-                    const uniqueOps = [...new Set(operators.map(o => o.username))];
-                    uniqueOps.forEach(op => {
+                    const seenOps = new Set();
+                    operators.forEach(o => {
+                        if (!o.username || seenOps.has(o.username)) return;
+                        seenOps.add(o.username);
+                        const opStore = (o.group && o.group.trim()) ? o.group.trim() : DEFAULT_STORE;
                         adminOpCbs.innerHTML += `
                             <label class="flex items-center gap-2 cursor-pointer bg-white px-3 py-2 rounded-lg border border-stone-200 shadow-sm hover:bg-amber-50 hover:border-amber-200 transition">
-                                <input type="checkbox" value="${op}" class="admin-op-cb w-4 h-4 text-amber-500 rounded focus:ring-amber-500" checked>
-                                <span class="text-sm font-medium text-stone-700">${op}</span>
+                                <input type="checkbox" value="${o.username}" data-store="${opStore}" class="admin-op-cb w-4 h-4 text-amber-500 rounded focus:ring-amber-500" checked>
+                                <span class="text-sm font-medium text-stone-700">${o.username}</span>
+                                <span class="text-[10px] px-1.5 py-0.5 rounded bg-stone-100 text-stone-500">${opStore}</span>
                             </label>
                         `;
                     });
@@ -1816,10 +2009,12 @@
                 hideElement(DOM.btnOpenOperatorsView);
                 hideElement(DOM.btnOpenImportExcel);
                 hideElement(document.getElementById('adminOperatorFilter'));
+                hideElement(storeFilterPanel);
                 showElement(DOM.noticeNotLoggedIn);
                 authRequiredElements.forEach(el => hideElement(el));
             }
-            
+
+            refreshStoreDropdowns();
             if (currentActiveViewId === 'list') renderMembers();
         }
 
@@ -1846,7 +2041,9 @@
                 if (validOp) {
                     loggedInBeautician = validOp.username;
                     loggedInRole = validOp.role; 
-                    loggedInGroup = validOp.group || '未分類';
+                    loggedInGroup = (validOp.group && validOp.group.trim()) ? validOp.group.trim() : DEFAULT_STORE;
+                    selectedFilterStore = loggedInRole === 'admin' ? ((urlStoreParam && urlStoreParam.trim()) ? urlStoreParam.trim() : 'ALL') : loggedInGroup;
+                    selectedFilterAccount = 'ALL';
                     closeModal('modalLogin');
                     updateRBACUI();
                     switchView('list');
@@ -1863,6 +2060,8 @@
                 loggedInBeautician = 'Jerry';
                 loggedInRole = 'admin';
                 loggedInGroup = '總部';
+                selectedFilterStore = (urlStoreParam && urlStoreParam.trim()) ? urlStoreParam.trim() : 'ALL';
+                selectedFilterAccount = 'ALL';
                 closeModal('modalLogin');
                 updateRBACUI();
                 switchView('list');
@@ -1892,29 +2091,29 @@
             
             try {
                 onSnapshot(collection(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_members'), (snapshot) => {
-                    members = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    members = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
                     mergeData();
                 }, (err) => console.error("Members snapshot error: ", err));
 
                 onSnapshot(collection(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_transactions'), (snapshot) => {
-                    transactions = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    transactions = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
                     mergeData();
                 }, (err) => console.error("Transactions snapshot error: ", err));
 
                 onSnapshot(collection(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_consultations'), (snapshot) => {
-                    consultations = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    consultations = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
                     mergeData();
                 }, (err) => console.error("Consultations snapshot error: ", err));
 
                 onSnapshot(collection(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_expenses'), (snapshot) => {
-                    expenses = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    expenses = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
                     if (currentActiveViewId === 'report' && currentReportTab === 'expenses') {
                         renderExpensesList();
                     }
                 }, (err) => console.error("Expenses snapshot error: ", err));
 
                 onSnapshot(collection(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_operators'), (snapshot) => {
-                    operators = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    operators = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
                     if (snapshot.empty && !window._isSeedingOperators) {
                         window._isSeedingOperators = true;
                         const defaults = [
@@ -1927,6 +2126,7 @@
                             .finally(() => { window._isSeedingOperators = false; });
                     }
                     renderOperatorsList();
+                    refreshStoreDropdowns();
                     if (loggedInRole === 'admin') updateRBACUI();
                 }, (err) => console.error("Operators snapshot error: ", err));
             } catch(e) {
@@ -1939,6 +2139,7 @@
                 const updated = members.find(m => m.id === selectedMember.id);
                 if (updated) selectedMember = updated;
             }
+            refreshStoreDropdowns();
             if(currentActiveViewId === 'list') renderMembers();
             if(currentActiveViewId === 'detail') renderMemberDetail();
             checkReferrerPhoneMatch();
@@ -1965,12 +2166,17 @@
             if (view === 'list') {
                 showElement(DOM.viewList);
                 hideElement(DOM.btnBack);
-                if (loggedInRole === 'admin' || loggedInRole === 'beautician') showElement(DOM.btnAddMemberView);
+                if (loggedInRole === 'admin' || loggedInRole === 'beautician' || loggedInRole === 'owner') showElement(DOM.btnAddMemberView);
                 showElement(DOM.btnOpenConsultationView);
-                showElement(DOM.btnOpenReport);
+                if (loggedInBeautician) showElement(DOM.btnOpenReport);
                 selectedMember = null;
+                refreshStoreDropdowns();
                 renderMembers();
             } else if (view === 'detail') {
+                if (!selectedMember || !canAccessMember(selectedMember)) {
+                    switchView('list');
+                    return;
+                }
                 showElement(DOM.viewDetail);
                 showElement(DOM.btnBack);
                 hideElement(DOM.btnAddMemberView);
@@ -1979,12 +2185,8 @@
                 renderMemberDetail();
             } else if (view === 'consultation') {
                 showElement(DOM.viewConsultation);
-                
-                if (loggedInBeautician) {
-                    showElement(DOM.btnBack);
-                } else {
-                    hideElement(DOM.btnBack);
-                }
+                if (loggedInBeautician) showElement(DOM.btnBack);
+                else hideElement(DOM.btnBack);
                 
                 hideElement(DOM.btnAddMemberView);
                 hideElement(DOM.btnOpenConsultationView);
@@ -2009,9 +2211,9 @@
                 
                 const reportSubtitle = document.getElementById('reportSubtitle');
                 if (loggedInRole === 'admin') {
-                    reportSubtitle.textContent = '最高權限專屬：店務收支與綜合業績抽成結算 (推薦人回饋核對與發放)';
+                    reportSubtitle.textContent = '最高權限專屬：跨店務收支與綜合業績抽成結算';
                 } else if (loggedInRole === 'owner') {
-                    reportSubtitle.textContent = `老闆專屬：店務損益與全店營業額讀取 (${loggedInGroup})`;
+                    reportSubtitle.textContent = '老闆專屬：店務損益與營業額讀取';
                 } else {
                     reportSubtitle.textContent = `個人專屬區塊：${loggedInBeautician} 業績分析看板`;
                 }
@@ -2044,16 +2246,17 @@
             }
         }
 
-        // 自動比對推薦人電話欄位 logic
+        // 自動比對推薦人電話欄位 (依網址或登入帳號所屬店別隔離比對)
         const inputReferrerPhone = document.getElementById('consultReferrerPhone');
         const referrerResultEl = document.getElementById('referrerCheckResult');
 
         function checkReferrerPhoneMatch() {
             if (!inputReferrerPhone || !referrerResultEl) return;
             let val = inputReferrerPhone.value.trim().replace(/\D/g, '');
+            const targetStore = getConsultStore();
             
             if (val.length === 10) {
-                const matchedMember = members.find(m => m.phone === val);
+                const matchedMember = members.find(m => m.phone === val && getMemberStore(m) === targetStore);
                 if (matchedMember) {
                     referrerResultEl.textContent = `✓ 推薦人：${matchedMember.name || '已找到會員'}`;
                     referrerResultEl.className = 'text-xs font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 border border-emerald-300';
@@ -2080,21 +2283,23 @@
             hideElement(document.getElementById('errAddMember'));
             
             const name = document.getElementById('newMemName').value.trim();
-            let phoneStr = document.getElementById('newMemPhone').value.trim();
+            let phoneStr = document.getElementById('newMemPhone').value.trim().replace(/\D/g, '');
             const birthday = document.getElementById('newMemBirthday').value;
             const area = document.getElementById('newMemArea').value.trim();
-
-            phoneStr = phoneStr.replace(/\D/g, '');
+            const targetStore = (loggedInRole === 'admin')
+                ? (document.getElementById('newMemStore').value || DEFAULT_STORE)
+                : (loggedInGroup || ACTIVE_URL_STORE);
 
             if (!name || !phoneStr) {
                 return showError('errAddMember', '會員姓名與聯絡電話為必填欄位');
             }
 
-            const exist = members.find(m => m.phone === phoneStr);
+            // 僅檢查同店是否已有相同電話，各店獨立隔離互不干擾
+            const exist = members.find(m => m.phone === phoneStr && getMemberStore(m) === targetStore);
             if (exist) {
                 openCustomDialog({
                     title: "會員已存在",
-                    message: `您好，電話號碼 <span class="font-bold text-blue-600">${phoneStr}</span> 已經註冊過會員資料囉！<br><br>是否要直接查看該會員，並進行結帳儲值？`,
+                    message: `電話號碼 <span class="font-bold text-blue-600">${phoneStr}</span> 已經註冊過會員資料囉！<br><br>是否要直接查看該會員，並進行結帳儲值？`,
                     confirmText: "前往查看",
                     cancelText: "取消新增",
                     onConfirm: () => {
@@ -2113,9 +2318,11 @@
                     phone: phoneStr,
                     birthday: birthday,
                     area: area,
+                    store: targetStore,
                     balance: 0,
                     bonusBalance: 0,
                     points: 0,
+                    brighteningSessions: 0,
                     referredTotalConsume: 0,
                     rewardGrantedTotal: 0,
                     createdAt: new Date().getTime(),
@@ -2134,14 +2341,44 @@
         function renderMembers() {
             const rawTerm = DOM.searchInput.value.trim().toLowerCase();
             DOM.memberList.innerHTML = '';
-            
+
+            if (!loggedInBeautician) {
+                DOM.emptyListState.innerHTML = `
+                    <i class="ph ph-lock-key text-5xl text-stone-300 mb-3"></i>
+                    <p>請先登入員工帳號以查看會員名單</p>
+                `;
+                showElement(DOM.emptyListState);
+                return;
+            }
+
             const terms = rawTerm.split(/\s+/).filter(t => t);
-            const filtered = members.filter(m => {
+
+            // 嚴格權限隔離：非 Admin 僅能看到所屬店別的會員；Admin 可依後台選單切換店別與帳號
+            const scopedMembers = members.filter(m => {
+                if (!canAccessMember(m)) return false;
+                if (loggedInRole === 'admin') {
+                    if (selectedFilterStore !== 'ALL' && getMemberStore(m) !== selectedFilterStore) return false;
+                    if (selectedFilterAccount !== 'ALL' && !isMemberRelatedToAccount(m, selectedFilterAccount)) return false;
+                }
+                return true;
+            });
+
+            if (loggedInRole === 'admin') {
+                const scopeLabel = document.getElementById('currentScopeStoreLabel');
+                const countLabel = document.getElementById('currentScopeCountLabel');
+                if (scopeLabel) {
+                    const sText = selectedFilterStore === 'ALL' ? '全部店別' : selectedFilterStore;
+                    const aText = selectedFilterAccount === 'ALL' ? '' : ` / 帳號：${selectedFilterAccount}`;
+                    scopeLabel.textContent = `檢視範圍：${sText}${aText}`;
+                }
+                if (countLabel) countLabel.textContent = `共 ${scopedMembers.length} 位會員`;
+            }
+
+            const filtered = scopedMembers.filter(m => {
                 if (terms.length === 0) return true; 
                 
                 const name = (m.name || '').toLowerCase();
                 const phone = (m.phone || '');
-                
                 const bdayStr = m.birthday || '';
                 let raw8 = '', ce6 = '', roc6 = '', md4 = '';
                 if (bdayStr) {
@@ -2160,7 +2397,7 @@
                 const totalBal = ((m.balance || 0) + (m.bonusBalance || 0)).toString();
                 const searchSpace = `${name} ${phone} ${bdayStr} ${raw8} ${ce6} ${roc6} ${md4} ${totalBal}`.toLowerCase();
                 return terms.every(t => searchSpace.includes(t));
-            }).sort((a, b) => b.createdAt - a.createdAt);
+            }).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
             if (filtered.length === 0) {
                 DOM.emptyListState.innerHTML = `
@@ -2177,6 +2414,7 @@
                         
                         const safeName = m.name || '未知名稱';
                         const nameInitial = safeName !== '未知名稱' ? safeName.charAt(0) : '?';
+                        const mStore = getMemberStore(m);
 
                         li.innerHTML = `
                             <div class="flex items-center gap-4 min-w-0">
@@ -2184,7 +2422,10 @@
                                     ${nameInitial}
                                 </div>
                                 <div class="min-w-0">
-                                    <h3 class="font-bold text-stone-800 text-lg group-hover:text-pink-700 transition truncate">${safeName}</h3>
+                                    <div class="flex items-center gap-2">
+                                        <h3 class="font-bold text-stone-800 text-lg group-hover:text-pink-700 transition truncate">${safeName}</h3>
+                                        ${loggedInRole === 'admin' ? `<span class="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-full bg-pink-50 text-pink-700 border border-pink-200">${mStore}</span>` : ''}
+                                    </div>
                                     <div class="text-xs sm:text-sm text-stone-500 flex flex-wrap gap-x-2 gap-y-1 mt-0.5">
                                         <span class="font-mono">${m.phone || '無電話'}</span>
                                         ${m.birthday ? `<span class="bg-stone-100 px-1.5 py-0.5 rounded text-stone-600 flex items-center gap-1"><i class="ph ph-cake"></i>${m.birthday}</span>` : ''}
@@ -2210,16 +2451,27 @@
         }
 
         function renderMemberDetail() {
-            if (!selectedMember) return;
+            if (!selectedMember || !canAccessMember(selectedMember)) return;
             
             const safeName = selectedMember.name || '未知名稱';
             const nameInitial = safeName !== '未知名稱' ? safeName.charAt(0) : '?';
+            const mStore = getMemberStore(selectedMember);
             
             document.getElementById('detailAvatar').textContent = nameInitial;
             document.getElementById('detailName').textContent = safeName;
             document.getElementById('detailPhone').textContent = selectedMember.phone || '無電話';
             document.getElementById('detailBirthday').innerHTML = `<i class="ph ph-cake"></i> ${selectedMember.birthday || '未填寫'}`;
             document.getElementById('detailArea').innerHTML = `<i class="ph ph-map-pin"></i> ${selectedMember.area || '未填寫'}`;
+
+            // 最高權限可直接切換該會員店別歸屬
+            const detailStoreSelect = document.getElementById('detailStoreSelect');
+            if (loggedInRole === 'admin') {
+                const stores = getAllStores();
+                detailStoreSelect.innerHTML = stores.map(s => `<option value="${s}" ${s === mStore ? 'selected' : ''}>歸屬：${s}</option>`).join('');
+                showElement(detailStoreSelect);
+            } else {
+                hideElement(detailStoreSelect);
+            }
             
             document.getElementById('valBalance').textContent = `$${formatNumber(selectedMember.balance)}`;
             document.getElementById('valBonus').textContent = `$${formatNumber(selectedMember.bonusBalance)}`;
@@ -2236,7 +2488,9 @@
             }
 
             const consultListEl = document.getElementById('memberConsultationList');
-            const memberConsults = consultations.filter(c => c.phone === selectedMember.phone).sort((a,b) => b.timestamp - a.timestamp);
+            const memberConsults = consultations
+                .filter(c => c.phone === selectedMember.phone && (!c.store || c.store === mStore))
+                .sort((a,b) => (b.timestamp || 0) - (a.timestamp || 0));
             
             if(memberConsults.length === 0) {
                  consultListEl.innerHTML = '<div class="text-stone-400 text-center py-4">尚無顧客諮詢表紀錄</div>';
@@ -2261,7 +2515,7 @@
             
             const memberTx = transactions
                 .filter(t => t.memberId === selectedMember.id)
-                .sort((a, b) => b.timestamp - a.timestamp);
+                .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
 
             if (memberTx.length === 0) {
                 showElement(document.getElementById('emptyTxState'));
@@ -2304,12 +2558,10 @@
                     
                     if (isJerry) {
                         tr.querySelector('.btn-edit-tx').addEventListener('click', (e) => {
-                            const txId = e.currentTarget.getAttribute('data-id');
-                            openEditTxModal(txId);
+                            openEditTxModal(e.currentTarget.getAttribute('data-id'));
                         });
                         tr.querySelector('.btn-delete-tx').addEventListener('click', (e) => {
-                            const txId = e.currentTarget.getAttribute('data-id');
-                            window.deleteTransaction(txId);
+                            window.deleteTransaction(e.currentTarget.getAttribute('data-id'));
                         });
                     }
 
@@ -2318,8 +2570,20 @@
             }
         }
 
+        // 最高權限變更會員歸屬店別
+        document.getElementById('detailStoreSelect').addEventListener('change', async (e) => {
+            if (loggedInRole !== 'admin' || !selectedMember) return;
+            const newStore = e.target.value;
+            try {
+                await robustUpdateMember(selectedMember.id, { store: newStore });
+                selectedMember.store = newStore;
+            } catch (err) {
+                openCustomDialog({ title: "變更失敗", message: err.message, confirmText: "確定", cancelText: false });
+            }
+        });
+
         // ==========================================
-        // 點數計算邏輯：若有扣儲值金，1個部位1點，排除 V/I/O 不管怎麼做都只算 1 點；若沒扣儲值金則不贈送點數
+        // 點數計算邏輯
         // ==========================================
         function calculateServicePoints(deductedStoredValue) {
             if (deductedStoredValue <= 0) {
@@ -2339,17 +2603,11 @@
                 }
             });
 
-            // 若有扣儲值金，但未勾選部位時預設給予 1 點 (或依勾選部位累加)
             let totalPts = normalCount + (hasVIO ? 1 : 0);
-            if (totalPts === 0 && deductedStoredValue > 0) {
-                totalPts = 1; // 預設保底1點供人員於彈窗確認調整
-            }
+            if (totalPts === 0 && deductedStoredValue > 0) totalPts = 1;
             return { points: totalPts, areasList, hasDeduct: true };
         }
 
-        // ==========================================
-        // UI 即時試算更新 (總金額、扣儲值金判斷點數、暗沉拜拜)
-        // ==========================================
         function calcUnifiedPreview() {
             if (!selectedMember) return;
             const consumeTotal = parseFloat(document.getElementById('txConsumeTotal').value) || 0;
@@ -2376,7 +2634,6 @@
             document.getElementById('lblDeductBalance').textContent = `-$${formatNumber(deduct)}`;
             document.getElementById('lblRemainingBalance').textContent = `$${formatNumber(remaining)}`;
 
-            // 計算點數：判斷是否有扣儲值金 (deduct > 0)
             const ptCalc = calculateServicePoints(deduct);
             const ptsInput = document.getElementById('txPoints');
             const ruleBadge = document.getElementById('lblTxAreaPointsRule');
@@ -2446,11 +2703,7 @@
             const lblAfter = document.getElementById('lblAfterBrightening');
             
             lblAfter.textContent = finalCount;
-            if (finalCount < 0) {
-                lblAfter.className = 'font-bold text-rose-600 text-sm';
-            } else {
-                lblAfter.className = 'font-bold text-cyan-700 text-sm';
-            }
+            lblAfter.className = finalCount < 0 ? 'font-bold text-rose-600 text-sm' : 'font-bold text-cyan-700 text-sm';
         }
         document.getElementById('txBrighteningAdd').addEventListener('input', calcBrighteningPreview);
         document.getElementById('txBrighteningUse').addEventListener('input', calcBrighteningPreview);
@@ -2534,14 +2787,8 @@
             canvas.addEventListener('touchend', endDraw);
 
             return {
-                clear: () => {
-                    ctx.clearRect(0, 0, canvas.width, canvas.height);
-                    ctx.beginPath();
-                },
-                init: () => {
-                    resizeCanvas();
-                    ctx.clearRect(0, 0, canvas.width, canvas.height);
-                },
+                clear: () => { ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.beginPath(); },
+                init: () => { resizeCanvas(); ctx.clearRect(0, 0, canvas.width, canvas.height); },
                 isEmpty: () => {
                     const pixelData = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
                     return !Array.from(pixelData).some(pixel => pixel !== 0);
@@ -2584,6 +2831,7 @@
 
             const txDoc = {
                 memberId: selectedMember.id,
+                store: getMemberStore(selectedMember),
                 type: payload.type,
                 consumeAmount: payload.consumeAmount || 0,
                 depositAmount: payload.depositAmount || 0,
@@ -2614,7 +2862,6 @@
             });
         }
 
-        // 點數確認彈窗的加減按鈕與預覽更新
         function updatePointsConfirmModalTotal() {
             if (!selectedMember) return;
             const curPts = selectedMember.points || 0;
@@ -2623,19 +2870,16 @@
         }
         document.getElementById('btnPointsMinus').addEventListener('click', () => {
             const inp = document.getElementById('confirmPointsInput');
-            const val = Math.max(0, (parseInt(inp.value) || 0) - 1);
-            inp.value = val;
+            inp.value = Math.max(0, (parseInt(inp.value) || 0) - 1);
             updatePointsConfirmModalTotal();
         });
         document.getElementById('btnPointsPlus').addEventListener('click', () => {
             const inp = document.getElementById('confirmPointsInput');
-            const val = (parseInt(inp.value) || 0) + 1;
-            inp.value = val;
+            inp.value = (parseInt(inp.value) || 0) + 1;
             updatePointsConfirmModalTotal();
         });
         document.getElementById('confirmPointsInput').addEventListener('input', updatePointsConfirmModalTotal);
 
-        // 第一步：點擊結帳送出按鈕，進行表單驗證與判斷是否扣儲值金
         document.getElementById('btnSubmitTx').addEventListener('click', async () => {
             if (isProcessing || !loggedInBeautician) return;
             hideElement(document.getElementById('errTx'));
@@ -2654,17 +2898,12 @@
             const customRemark = document.getElementById('txRemark').value.trim();
             const customDateStr = document.getElementById('txCustomDate').value;
             
-            let finalTimestamp = new Date().getTime();
-            if (customDateStr) {
-                finalTimestamp = new Date(customDateStr).getTime();
-            }
-            
+            let finalTimestamp = customDateStr ? new Date(customDateStr).getTime() : new Date().getTime();
             const isZeroTx = (consumeTotal === 0 && depositPrincipal === 0 && depositBonus === 0);
 
             if (isZeroTx && !customRemark) {
                 return showError('errTx', '0元結帳請務必於上方填寫結帳備註原因');
             }
-
             if (!noSignatureMode && !useQRMode && txPad.isEmpty()) {
                 return showError('errTx', '必須請顧客完成簽名，或勾選產生一次性 QR 讓客人簽名');
             }
@@ -2676,10 +2915,8 @@
             let deduct = Math.min(consumeTotal, currentTotal);
             let shortfall = consumeTotal > currentTotal ? consumeTotal - currentTotal : 0;
 
-            if (shortfall > 0) {
-                if (shortfallPaid !== shortfall) {
-                    return showError('errTx', `請正確收取差額，尚欠 $${formatNumber(shortfall)}，必須達到正負0後才可以存檔`);
-                }
+            if (shortfall > 0 && shortfallPaid !== shortfall) {
+                return showError('errTx', `請正確收取差額，尚欠 $${formatNumber(shortfall)}，必須達到正負0後才可以存檔`);
             }
 
             let deductBonus = Math.min((selectedMember.bonusBalance || 0) + depositBonus, deduct);
@@ -2687,34 +2924,16 @@
 
             const netAmountChange = depositPrincipal - deductBalance;
             const netBonusChange = depositBonus - deductBonus;
-
             const checkedAreas = Array.from(document.querySelectorAll('input[name="txServiceArea"]:checked')).map(cb => cb.value);
 
-            // 暫存結帳資訊
             pendingCheckoutData = {
-                consumeTotal,
-                depositPrincipal,
-                depositBonus,
-                deduct,
-                deductBalance,
-                deductBonus,
-                shortfall,
-                shortfallPaid,
-                netAmountChange,
-                netBonusChange,
-                addBrightening,
-                useBrightening,
-                brighteningChange,
-                payMethod,
-                noSignatureMode,
-                useQRMode,
-                customRemark,
-                finalTimestamp,
-                checkedAreas,
+                consumeTotal, depositPrincipal, depositBonus, deduct, deductBalance, deductBonus,
+                shortfall, shortfallPaid, netAmountChange, netBonusChange,
+                addBrightening, useBrightening, brighteningChange,
+                payMethod, noSignatureMode, useQRMode, customRemark, finalTimestamp, checkedAreas,
                 pointsChange: deduct > 0 ? (parseFloat(document.getElementById('txPoints').value) || 0) : 0
             };
 
-            // 若有扣儲值金 (deduct > 0)，跳出點數確認方塊讓人員確認或調整
             if (deduct > 0) {
                 const ptCalc = calculateServicePoints(deduct);
                 const currentInputPts = parseFloat(document.getElementById('txPoints').value);
@@ -2725,13 +2944,11 @@
                 updatePointsConfirmModalTotal();
                 openModal('modalPointsConfirm');
             } else {
-                // 若沒有扣儲值金，點數不需贈送累加 (強制為 0)
                 pendingCheckoutData.pointsChange = 0;
                 await proceedAfterPointsConfirmed();
             }
         });
 
-        // 第二步：人員於點數確認彈窗按下「確認點數並繼續」
         document.getElementById('btnConfirmPointsProceed').addEventListener('click', async () => {
             if (!pendingCheckoutData) return;
             const confirmedPts = Math.max(0, parseInt(document.getElementById('confirmPointsInput').value) || 0);
@@ -2741,7 +2958,6 @@
             await proceedAfterPointsConfirmed();
         });
 
-        // 第三步：組裝備註並判斷進入「一次性 QR 簽名模式」或「直接存檔」
         async function proceedAfterPointsConfirmed() {
             const d = pendingCheckoutData;
             if (!d || !selectedMember) return;
@@ -2784,11 +3000,7 @@
             }
 
             d.finalRemark = finalRemark;
-            d.itemsSummary = itemsSummary;
-            d.payMethodSummary = payMethodSummary;
-            d.pointsSummary = pointsSummary;
 
-            // 若選擇產生一次性 QR 讓客人電子簽名確認
             if (!d.noSignatureMode && d.useQRMode) {
                 setProcessing('btnSubmitTx', '產生一次性 QR 中...');
                 try {
@@ -2812,7 +3024,6 @@
                     activeQRSessionId = sessionDoc.id;
                     const qrUrl = `${window.location.origin}${window.location.pathname}?qr_sign=${activeQRSessionId}`;
 
-                    // 更新 QR Modal UI
                     document.getElementById('qrSummaryItems').textContent = itemsSummary;
                     document.getElementById('qrSummaryAmount').textContent = `消費 $${formatNumber(d.consumeTotal)}` + (d.depositPrincipal > 0 ? ` / 儲值 $${formatNumber(d.depositPrincipal)}` : '');
                     document.getElementById('qrSummaryMethod').textContent = payMethodSummary;
@@ -2831,17 +3042,14 @@
 
                     openModal('modalQRSign');
 
-// 監聽客人在手機上簽名送出的狀態 (改監聽獨立的 signatures 集合，避開權限阻擋)
                     if (activeQRUnsubscribe) activeQRUnsubscribe();
                     const sigQuery = query(collection(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_qr_signatures'), where('sessionId', '==', activeQRSessionId));
                     activeQRUnsubscribe = onSnapshot(sigQuery, async (snap) => {
                         if (snap.empty) return;
-                        
                         const sigDoc = snap.docs[0].data();
                         if (sigDoc && sigDoc.signature) {
                             if (activeQRUnsubscribe) { activeQRUnsubscribe(); activeQRUnsubscribe = null; }
                             
-                            // 標記 session 為 completed (一次性失效)
                             await updateDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_qr_sessions', activeQRSessionId), {
                                 status: 'completed'
                             });
@@ -2854,7 +3062,7 @@
                                 bonusChange: d.netBonusChange,
                                 pointsChange: d.pointsChange,
                                 brighteningChange: d.brighteningChange,
-                                signature: sigDoc.signature, // 使用客端傳來的簽名
+                                signature: sigDoc.signature,
                                 remark: d.finalRemark,
                                 payMethod: d.payMethod,
                                 shortfallPaid: d.shortfallPaid,
@@ -2873,7 +3081,7 @@
                                 cancelText: false
                             });
                         }
-                    });
+                    }, (err) => console.error("QR signature listener error:", err));
                 } catch (err) {
                     showError('errTx', '產生 QR 失敗: ' + err.message);
                 }
@@ -2881,7 +3089,6 @@
                 return;
             }
 
-            // 本機直接簽名或免簽名儲值模式
             setProcessing('btnSubmitTx', '處理中...');
             try {
                 await executeTransaction({
@@ -2906,7 +3113,6 @@
             clearProcessing('btnSubmitTx');
         }
 
-        // 在 QR 等待視窗中切換回本機螢幕簽名
         document.getElementById('btnSwitchToLocalSign').addEventListener('click', async () => {
             if (activeQRUnsubscribe) { activeQRUnsubscribe(); activeQRUnsubscribe = null; }
             if (activeQRSessionId) {
@@ -2920,7 +3126,6 @@
             updateSignatureVisibility();
         });
 
-        // 取消 QR 結帳並作廢一次性連結
         document.getElementById('btnCancelQRSession').addEventListener('click', async () => {
             if (activeQRUnsubscribe) { activeQRUnsubscribe(); activeQRUnsubscribe = null; }
             if (activeQRSessionId) {
@@ -2932,9 +3137,7 @@
             closeModal('modalQRSign');
         });
 
-        // ==========================================
         // 顧客端掃描一次性 QR Code 後的專屬簽名邏輯
-        // ==========================================
         async function initClientRemoteSignFlow(sessionId) {
             hideElement(document.getElementById('appContent'));
             showElement(document.getElementById('viewClientSign'));
@@ -2954,7 +3157,6 @@
                     return;
                 }
 
-                // 填入結帳明細
                 document.getElementById('csMemberName').textContent = data.memberName || '貴賓';
                 document.getElementById('csItems').textContent = data.itemsSummary || '-';
                 document.getElementById('csConsume').textContent = `$${formatNumber(data.consumeTotal || 0)}`;
@@ -2970,15 +3172,11 @@
 
                 setTimeout(() => { if (clientSignPad) clientSignPad.init(); }, 150);
 
-                // 監聽若店家端取消了此 QR
                 onSnapshot(sessionRef, (docSnap) => {
-                    if (docSnap.exists()) {
-                        const cur = docSnap.data();
-                        if (cur.status === 'cancelled') {
-                            showClientSignFinalStatus('used', '結帳作業已切換或取消', '現場人員已切換簽名方式或取消此連結。');
-                        }
+                    if (docSnap.exists() && docSnap.data().status === 'cancelled') {
+                        showClientSignFinalStatus('used', '結帳作業已切換或取消', '現場人員已切換簽名方式或取消此連結。');
                     }
-                });
+                }, (err) => console.error("Client session listener error:", err));
 
                 document.getElementById('btnSubmitClientSign').onclick = async () => {
                     hideElement(document.getElementById('errClientSign'));
@@ -2994,7 +3192,6 @@
                             return;
                         }
 
-                        // 【權限解法】客端不執行 updateDoc，改為 addDoc 新增獨立的簽名文件，讓店家端去監聽寫入
                         await addDoc(collection(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_qr_signatures'), {
                             sessionId: sessionId,
                             signature: clientSignPad.getData(),
@@ -3091,17 +3288,20 @@
             clearProcessing('btnSubmitConvert');
         });
 
-        // 渲染推薦人消費核對與一鍵發放回饋金表單 (含對應欄位、累加計算與%數級距)
+        // 渲染推薦人消費核對與一鍵發放回饋金表單 (依店別權限隔離)
         function renderReferrerAuditSection(periodTxs) {
             const tbody = document.getElementById('referrerAuditTbody');
             const emptyEl = document.getElementById('emptyReferrerAuditState');
             if (!tbody) return;
-            
             tbody.innerHTML = '';
 
             const consumeTxs = periodTxs
-                .filter(tx => (parseFloat(tx.consumeAmount) || 0) > 0)
-                .sort((a, b) => b.timestamp - a.timestamp);
+                .filter(tx => {
+                    if ((parseFloat(tx.consumeAmount) || 0) <= 0) return false;
+                    const member = members.find(m => m.id === tx.memberId);
+                    return member ? canAccessMember(member) : (loggedInRole === 'admin');
+                })
+                .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
 
             if (consumeTxs.length === 0) {
                 showElement(emptyEl);
@@ -3113,24 +3313,19 @@
                 const member = members.find(m => m.id === tx.memberId);
                 const memberName = member ? member.name : '未知會員';
                 const memberPhone = member ? member.phone : '';
+                const memberStore = member ? getMemberStore(member) : DEFAULT_STORE;
                 
                 const refPhone = tx.referrerPhone || (member ? member.referrerPhone : '') || '';
-                const referrerMember = refPhone ? members.find(m => m.phone === refPhone) : null;
+                const referrerMember = refPhone ? members.find(m => m.phone === refPhone && getMemberStore(m) === memberStore) : null;
                 const referrerName = referrerMember ? referrerMember.name : (refPhone ? '已記錄電話' : '無推薦人');
 
                 const consumeAmt = parseFloat(tx.consumeAmount) || 0;
-
                 const refTotalConsume = referrerMember ? (referrerMember.referredTotalConsume || 0) : 0;
                 const rewardTier = getReferralRewardTier(refTotalConsume);
-                
                 const calculatedReward = Math.floor(consumeAmt * rewardTier.rate);
 
                 const isAudited = tx.referrerAudited ? 'checked' : '';
                 const isRewardGranted = tx.rewardGranted ? true : false;
-
-                const tr = document.createElement('tr');
-                tr.className = "hover:bg-amber-50/40 transition border-b border-stone-100";
-
                 const isJerry = loggedInBeautician && loggedInBeautician.toLowerCase() === 'jerry';
 
                 let actionBtnHtml = '';
@@ -3138,28 +3333,28 @@
                     actionBtnHtml = `<span class="text-xs bg-emerald-100 text-emerald-800 font-bold px-2.5 py-1 rounded-full"><i class="ph ph-check-circle"></i> 已入帳 $${formatNumber(tx.grantedRewardAmount || calculatedReward)}</span>`;
                 } else if (!refPhone || !referrerMember) {
                     actionBtnHtml = `<span class="text-xs text-stone-400">無對應推薦人</span>`;
+                } else if (isJerry) {
+                    actionBtnHtml = `
+                        <button class="btn-grant-reward bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm transition flex items-center justify-center gap-1 mx-auto ${!tx.referrerAudited ? 'opacity-50 cursor-not-allowed' : ''}" 
+                                data-txid="${tx.id}" 
+                                data-refid="${referrerMember.id}"
+                                data-reward="${calculatedReward}"
+                                data-consume="${consumeAmt}"
+                                data-membername="${memberName}"
+                                ${!tx.referrerAudited ? 'disabled' : ''}>
+                            <i class="ph ph-hand-coins"></i> 一鍵入帳 ($${formatNumber(calculatedReward)})
+                        </button>
+                    `;
                 } else {
-                    if (isJerry) {
-                        actionBtnHtml = `
-                            <button class="btn-grant-reward bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm transition flex items-center justify-center gap-1 mx-auto ${!tx.referrerAudited ? 'opacity-50 cursor-not-allowed' : ''}" 
-                                    data-txid="${tx.id}" 
-                                    data-refid="${referrerMember.id}"
-                                    data-reward="${calculatedReward}"
-                                    data-consume="${consumeAmt}"
-                                    data-membername="${memberName}"
-                                    ${!tx.referrerAudited ? 'disabled' : ''}>
-                                <i class="ph ph-hand-coins"></i> 一鍵入帳 ($${formatNumber(calculatedReward)})
-                            </button>
-                        `;
-                    } else {
-                        actionBtnHtml = `<span class="text-xs text-stone-400 font-medium" title="一鍵入帳只有 Jerry 可以操作">權限不足 (限Jerry)</span>`;
-                    }
+                    actionBtnHtml = `<span class="text-xs text-stone-400 font-medium" title="一鍵入帳只有 Jerry 可以操作">權限不足 (限Jerry)</span>`;
                 }
 
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-amber-50/40 transition border-b border-stone-100";
                 tr.innerHTML = `
                     <td class="p-3 text-stone-500 text-xs whitespace-nowrap">${formatDate(tx.timestamp).split(' ')[0]}</td>
                     <td class="p-3 font-semibold text-stone-800">
-                        ${memberName}
+                        ${memberName} ${loggedInRole === 'admin' ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-pink-50 text-pink-700">${memberStore}</span>` : ''}
                         <span class="block text-xs font-mono font-normal text-stone-400">${memberPhone}</span>
                     </td>
                     <td class="p-3 text-right font-bold text-rose-600">$${formatNumber(consumeAmt)}</td>
@@ -3185,11 +3380,8 @@
                                    ${isAudited} ${isRewardGranted ? 'disabled' : ''} />
                         ` : '-'}
                     </td>
-                    <td class="p-3 text-center">
-                        ${actionBtnHtml}
-                    </td>
+                    <td class="p-3 text-center">${actionBtnHtml}</td>
                 `;
-
                 tbody.appendChild(tr);
             });
 
@@ -3201,9 +3393,7 @@
                     const isChecked = e.target.checked;
 
                     try {
-                        const txRef = doc(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_transactions', txId);
-                        await updateDoc(txRef, { referrerAudited: isChecked });
-
+                        await updateDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_transactions', txId), { referrerAudited: isChecked });
                         if (refId) {
                             const refMember = members.find(m => m.id === refId);
                             if (refMember) {
@@ -3212,9 +3402,7 @@
                                 await robustUpdateMember(refId, { referredTotalConsume: updatedTotal });
                             }
                         }
-
                         document.getElementById('btnGenerateReport').click();
-
                     } catch (err) {
                         openCustomDialog({ title: "錯誤", message: "推薦核對狀態更新失敗: " + err.message, confirmText: "確定", cancelText: false });
                         e.target.checked = !isChecked;
@@ -3236,10 +3424,7 @@
 
                     const refMember = members.find(m => m.id === refId);
                     if (!refMember) return openCustomDialog({ title: "錯誤", message: "找不到相對應的推薦人會員紀錄", confirmText: "確定", cancelText: false });
-
-                    if (rewardAmt <= 0) {
-                        return openCustomDialog({ title: "提示", message: "算出的回饋金金額為 0 元，無法入帳", confirmText: "確定", cancelText: false });
-                    }
+                    if (rewardAmt <= 0) return openCustomDialog({ title: "提示", message: "算出的回饋金金額為 0 元，無法入帳", confirmText: "確定", cancelText: false });
 
                     openCustomDialog({
                         title: "確認發放推薦回饋金",
@@ -3253,6 +3438,7 @@
 
                                 await robustAddDoc('beauty_transactions', {
                                     memberId: refMember.id,
+                                    store: getMemberStore(refMember),
                                     type: 'recommend_reward',
                                     consumeAmount: 0,
                                     depositAmount: 0,
@@ -3277,8 +3463,7 @@
                                     rewardGrantedTotal: newGrantedTotal
                                 });
 
-                                const txRef = doc(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_transactions', txId);
-                                await updateDoc(txRef, {
+                                await updateDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_transactions', txId), {
                                     rewardGranted: true,
                                     grantedRewardAmount: rewardAmt,
                                     grantedTimestamp: new Date().getTime()
@@ -3286,7 +3471,6 @@
 
                                 openCustomDialog({ title: "入帳成功", message: `✅ 成功將 $${formatNumber(rewardAmt)} 撥入 ${refMember.name} 的贈送金餘額！`, confirmText: "太棒了", cancelText: false });
                                 document.getElementById('btnGenerateReport').click();
-
                             } catch (err) {
                                 openCustomDialog({ title: "失敗", message: "回饋金一鍵發放失敗: " + err.message, confirmText: "確定", cancelText: false });
                             }
@@ -3301,7 +3485,6 @@
             if (!tx) return;
 
             document.getElementById('editTxId').value = txId;
-            
             let consumeAmt = parseFloat(tx.consumeAmount || 0);
             let depositAmt = parseFloat(tx.depositAmount || 0);
             if (tx.consumeAmount === undefined && tx.amountChange < 0) consumeAmt = Math.abs(tx.amountChange);
@@ -3315,14 +3498,10 @@
 
             const opSelect = document.getElementById('editTxOperator');
             const uniqueOpNames = [...new Set(operators.map(o => o.username))];
-            
-            opSelect.innerHTML = uniqueOpNames.map(name => `
-                <option value="${name}" ${tx.operator === name ? 'selected' : ''}>${name}</option>
-            `).join('');
+            opSelect.innerHTML = uniqueOpNames.map(name => `<option value="${name}" ${tx.operator === name ? 'selected' : ''}>${name}</option>`).join('');
             if (!uniqueOpNames.includes(tx.operator)) {
                 opSelect.innerHTML += `<option value="${tx.operator || '系統'}" selected>${tx.operator || '系統'}</option>`;
             }
-
             openModal('modalEditTx');
         }
 
@@ -3345,21 +3524,11 @@
             const oldBonus = parseFloat(tx.bonusChange || 0);
             const oldBrightening = parseFloat(tx.brighteningChange || 0);
 
-            const consumeDiff = newConsume - oldConsume;
-            const depositDiff = newDeposit - oldDeposit;
-            const bonusDiff = newBonus - oldBonus;
-            const brighteningDiff = newBrightening - oldBrightening;
-
-            const netAmountDiff = depositDiff - consumeDiff;
-
-            const updatedBalance = (selectedMember.balance || 0) + netAmountDiff;
-            const updatedBonus = (selectedMember.bonusBalance || 0) + bonusDiff;
-            const updatedBrightening = (selectedMember.brighteningSessions || 0) + brighteningDiff;
+            const netAmountDiff = (newDeposit - oldDeposit) - (newConsume - oldConsume);
 
             setProcessing('btnSaveEditTx', '儲存中...');
             try {
-                const txRef = doc(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_transactions', txId);
-                await updateDoc(txRef, {
+                await updateDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_transactions', txId), {
                     consumeAmount: newConsume,
                     depositAmount: newDeposit,
                     amountChange: netAmountDiff,
@@ -3367,15 +3536,14 @@
                     brighteningChange: newBrightening,
                     operator: newOperator,
                     remark: newRemark,
-                    newBalance: tx.previousBalance + netAmountDiff,
-                    newBonus: tx.previousBonus + newBonus
+                    newBalance: (tx.previousBalance || 0) + netAmountDiff,
+                    newBonus: (tx.previousBonus || 0) + newBonus
                 });
 
-                const memberRef = doc(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_members', selectedMember.id);
-                await updateDoc(memberRef, {
-                    balance: updatedBalance,
-                    bonusBalance: updatedBonus,
-                    brighteningSessions: updatedBrightening
+                await updateDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_members', selectedMember.id), {
+                    balance: (selectedMember.balance || 0) + netAmountDiff,
+                    bonusBalance: (selectedMember.bonusBalance || 0) + (newBonus - oldBonus),
+                    brighteningSessions: (selectedMember.brighteningSessions || 0) + (newBrightening - oldBrightening)
                 });
 
                 closeModal('modalEditTx');
@@ -3392,16 +3560,12 @@
 
         document.getElementById('btnThisMonth').addEventListener('click', () => {
             const today = new Date();
-            const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
-            const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0);
-            setReportDates(firstDay, lastDay);
+            setReportDates(new Date(today.getFullYear(), today.getMonth(), 1), new Date(today.getFullYear(), today.getMonth() + 1, 0));
         });
 
         document.getElementById('btnLastMonth').addEventListener('click', () => {
             const today = new Date();
-            const firstDay = new Date(today.getFullYear(), today.getMonth() - 1, 1);
-            const lastDay = new Date(today.getFullYear(), today.getMonth(), 0);
-            setReportDates(firstDay, lastDay);
+            setReportDates(new Date(today.getFullYear(), today.getMonth() - 1, 1), new Date(today.getFullYear(), today.getMonth(), 0));
         });
 
         function renderPaymentSummary() {
@@ -3495,16 +3659,11 @@
             let operatorStats = {};
 
             periodTx.forEach(tx => {
-                const rawOp = tx.operator || '系統';
-                let op = rawOp; 
-
-                if (!operatorStats[op]) {
-                    operatorStats[op] = { consume: 0, depositCount: 0, txs: [] };
-                }
+                const op = tx.operator || '系統';
+                if (!operatorStats[op]) operatorStats[op] = { consume: 0, depositCount: 0, txs: [] };
 
                 let cAmt = parseFloat(tx.consumeAmount) || 0;
                 let dAmt = parseFloat(tx.depositAmount) || 0;
-                
                 if (tx.consumeAmount === undefined && tx.amountChange < 0) cAmt = Math.abs(tx.amountChange);
                 if (tx.depositAmount === undefined && tx.amountChange > 0) dAmt = tx.amountChange;
 
@@ -3538,19 +3697,15 @@
                 const opRecord = operators.find(o => (o.username || '').toLowerCase() === op.toLowerCase() && o.status === 'active') 
                                 || operators.find(o => (o.username || '').toLowerCase() === op.toLowerCase());
                                 
-                const opGroup = opRecord ? (opRecord.group || '未分類') : '未分類';
+                const opGroup = (opRecord && opRecord.group && opRecord.group.trim()) ? opRecord.group.trim() : DEFAULT_STORE;
 
                 let canView = false;
                 if (loggedInRole === 'admin') {
                     canView = true;
                 } else if (loggedInRole === 'owner') {
-                    if (opGroup === loggedInGroup || op.toLowerCase() === loggedInBeautician.toLowerCase()) {
-                        canView = true;
-                    }
+                    if (opGroup === loggedInGroup || op.toLowerCase() === loggedInBeautician.toLowerCase()) canView = true;
                 } else if (loggedInRole === 'beautician') {
-                    if (op.toLowerCase() === loggedInBeautician.toLowerCase()) {
-                        canView = true;
-                    }
+                    if (op.toLowerCase() === loggedInBeautician.toLowerCase()) canView = true;
                 }
 
                 if (!canView) return;
@@ -3560,14 +3715,13 @@
                 currentReportTxs = currentReportTxs.concat(stats.txs);
 
                 let commPercent = 100; 
-                if (opRecord) {
-                    commPercent = parseFloat(opRecord.commission) !== undefined ? parseFloat(opRecord.commission) : 100;
-                } else {
-                    if (op === '小Q') commPercent = 40;
+                if (opRecord && opRecord.commission !== undefined) {
+                    commPercent = parseFloat(opRecord.commission);
+                } else if (op === '小Q') {
+                    commPercent = 40;
                 }
 
-                const commissionRate = commPercent / 100;
-                const commission = Math.floor(stats.consume * commissionRate);
+                const commission = Math.floor(stats.consume * (commPercent / 100));
                 const depBonus = calculateDepositBonus(stats.depositCount);
                 const totalPayout = commission + depBonus;
 
@@ -3606,7 +3760,12 @@
 
                 let auditHeader = (loggedInRole === 'admin' || loggedInRole === 'owner') ? `<th class="p-2 text-center border-b border-stone-200">操作</th>` : '';
 
-                let detailTableHtml = `
+                const card = document.createElement('div');
+                card.className = "bg-gradient-to-r from-stone-50 to-white p-5 rounded-xl border border-stone-200 shadow-sm relative overflow-hidden";
+                card.innerHTML = `
+                    <div class="absolute right-0 top-0 h-full w-2 ${op === 'Jerry' ? 'bg-blue-500' : (op === 'LARMO' ? 'bg-pink-500' : 'bg-purple-500')}"></div>
+                    <h3 class="text-lg font-bold text-stone-800 mb-2">${op} ${loggedInRole === 'admin' ? `<span class="text-xs px-1.5 py-0.5 bg-stone-200 text-stone-600 rounded ml-1">${opGroup}</span>` : ''} <span class="text-sm font-normal text-stone-500 ml-1">(消費業績抽成 ${commPercent}%)</span></h3>
+                    
                     <div class="mt-4 mb-6 border border-stone-200 rounded-xl overflow-hidden bg-white">
                         <div class="bg-stone-100 p-3 border-b border-stone-200 text-sm font-bold text-stone-700 flex items-center justify-between">
                             <span><i class="ph ph-list-dashes"></i> 業績明細紀錄</span>
@@ -3630,15 +3789,6 @@
                             </table>
                         </div>
                     </div>
-                `;
-
-                const card = document.createElement('div');
-                card.className = "bg-gradient-to-r from-stone-50 to-white p-5 rounded-xl border border-stone-200 shadow-sm relative overflow-hidden";
-                card.innerHTML = `
-                    <div class="absolute right-0 top-0 h-full w-2 ${op === 'Jerry' ? 'bg-blue-500' : (op === 'LARMO' ? 'bg-pink-500' : 'bg-purple-500')}"></div>
-                    <h3 class="text-lg font-bold text-stone-800 mb-2">${op} <span class="text-xs px-1.5 py-0.5 bg-stone-200 text-stone-600 rounded ml-1">${opGroup}</span> <span class="text-sm font-normal text-stone-500 ml-1">(消費業績抽成 ${commPercent}%)</span></h3>
-                    
-                    ${detailTableHtml}
 
                     <div class="bg-stone-50 p-4 rounded-xl border border-stone-200">
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -3676,13 +3826,10 @@
                     const txId = e.target.getAttribute('data-id');
                     const isChecked = e.target.checked;
                     try {
-                        const txRef = doc(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_transactions', txId);
-                        await updateDoc(txRef, { audited: isChecked });
-                        
+                        await updateDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_transactions', txId), { audited: isChecked });
                         const txItem = currentReportTxs.find(t => t.id === txId);
                         if (txItem) txItem.audited = isChecked;
                         renderPaymentSummary();
-                        
                     } catch (err) {
                         openCustomDialog({ title: "錯誤", message: "核對狀態更新失敗: " + err.message, confirmText: "確定", cancelText: false });
                         e.target.checked = !isChecked;
@@ -3692,8 +3839,7 @@
 
             document.querySelectorAll('.btn-delete-report-tx').forEach(btn => {
                 btn.addEventListener('click', async (e) => {
-                    const txId = e.currentTarget.getAttribute('data-id');
-                    await window.deleteTransaction(txId);
+                    await window.deleteTransaction(e.currentTarget.getAttribute('data-id'));
                 });
             });
 
@@ -3706,26 +3852,21 @@
                     lblExp.textContent = '已選帳號雜項收支總計';
                     lblNet.textContent = '已選帳號淨損益 (P&L)';
                 } else {
-                    lblSales.textContent = `本群組 (${loggedInGroup}) 消費總計`;
-                    lblExp.textContent = '本帳號雜項收支總計';
-                    lblNet.textContent = '本帳號結算淨損益 (P&L)';
+                    lblSales.textContent = '服務消費業績總計';
+                    lblExp.textContent = '帳號雜項收支總計';
+                    lblNet.textContent = '結算淨損益 (P&L)';
                 }
 
                 const periodExpenses = expenses.filter(e => e.timestamp >= startTs && e.timestamp <= endTs).filter(e => {
                     if (loggedInRole === 'admin') {
-                        if (selectedOpsForAdmin.length > 0) {
-                            return selectedOpsForAdmin.includes((e.operator || '系統').toLowerCase());
-                        }
+                        if (selectedOpsForAdmin.length > 0) return selectedOpsForAdmin.includes((e.operator || '系統').toLowerCase());
                         return true;
                     }
                     return (e.operator || '').toLowerCase() === loggedInBeautician.toLowerCase();
                 });
 
                 let totalExp = 0; 
-                periodExpenses.forEach(e => {
-                    totalExp += (parseFloat(e.amount) || 0);
-                });
-
+                periodExpenses.forEach(e => { totalExp += (parseFloat(e.amount) || 0); });
                 const netProfit = totalServiceSales + totalExp; 
 
                 document.getElementById('pnlTotalSales').textContent = `$${formatNumber(totalServiceSales)}`;
@@ -3733,11 +3874,9 @@
                 document.getElementById('pnlNetProfit').textContent = `$${formatNumber(netProfit)}`;
 
                 const netCard = document.getElementById('pnlNetCard');
-                if (netProfit >= 0) {
-                    netCard.className = "p-4 rounded-xl border border-emerald-200 bg-emerald-50 shadow-sm text-emerald-800";
-                } else {
-                    netCard.className = "p-4 rounded-xl border border-rose-200 bg-rose-50 shadow-sm text-rose-800";
-                }
+                netCard.className = netProfit >= 0
+                    ? "p-4 rounded-xl border border-emerald-200 bg-emerald-50 shadow-sm text-emerald-800"
+                    : "p-4 rounded-xl border border-rose-200 bg-rose-50 shadow-sm text-rose-800";
             }
 
             showElement(document.getElementById('reportResults'));
@@ -3745,7 +3884,6 @@
 
         document.getElementById('btnSubmitExpense').addEventListener('click', async () => {
             if (isProcessing || loggedInRole === 'beautician') return; 
-
             hideElement(document.getElementById('errExpense'));
 
             const type = document.getElementById('expType').value; 
@@ -3753,628 +3891,8 @@
             let rawAmt = parseFloat(document.getElementById('expAmount').value) || 0;
             const remark = document.getElementById('expRemark').value.trim();
 
-            if (rawAmt <= 0) {
-                return showError('errExpense', '金額必須輸入大於 0 的正整數');
-            }
-            if (!remark) {
-                return showError('errExpense', '請務必填寫項目備註/細項說明');
-            }
+            if (rawAmt <=document.getElementById('btnSubmitExpense').addEventListener('click', async () => { if (isProcessing || loggedInRole === 'beautician') return; hideElement(document.getElementById('errExpense')); const type = document.getElementById('expType').value; const category = document.getElementById('expCategory').value; let rawAmt = parseFloat(document.getElementById('expAmount').value) || 0; const remark = document.getElementById('expRemark').value.trim(); if (rawAmt <= 0) { return showError('errExpense', '金額必須輸入大於 0 的正整數'); } if (!remark) { return showError('errExpense', '請務必填寫項目備註/細項說明'); } const finalAmt = type === 'outflow' ? -rawAmt : rawAmt; setProcessing('btnSubmitExpense', '寫入中...'); try { await robustAddDoc('beauty_expenses', { category: category, amount: finalAmt, remark: remark, operator: loggedInBeautician, store: loggedInGroup || ACTIVE_URL_STORE, timestamp: new Date().getTime() }); document.getElementById('expAmount').value = ''; document.getElementById('expRemark').value = ''; document.getElementById('btnGenerateReport').click(); } catch(e) { showError('errExpense', '寫入失敗: ' + e.message); } clearProcessing('btnSubmitExpense'); }); function renderExpensesList() { const table = document.getElementById('expenseListTable'); table.innerHTML = ''; const startDateStr = document.getElementById('reportStartDate').value; const endDateStr = document.getElementById('reportEndDate').value; if (!startDateStr || !endDateStr) return; const startTs = new Date(startDateStr + 'T00:00:00').getTime(); const endTs = new Date(endDateStr + 'T23:59:59').getTime(); let selectedOpsForAdmin = []; if (loggedInRole === 'admin') { selectedOpsForAdmin = Array.from(document.querySelectorAll('.admin-op-cb:checked')).map(cb => cb.value.toLowerCase()); } const periodExpenses = expenses .filter(e => e.timestamp >= startTs && e.timestamp <= endTs) .filter(e => { if (loggedInRole === 'admin') { if (selectedOpsForAdmin.length > 0) { return selectedOpsForAdmin.includes((e.operator || '系統').toLowerCase()); } return true; } return (e.operator || '').toLowerCase() === (loggedInBeautician || '').toLowerCase(); }) .sort((a,b) => (b.timestamp || 0) - (a.timestamp || 0)); if (periodExpenses.length === 0) { showElement(document.getElementById('emptyExpenseState')); return; } hideElement(document.getElementById('emptyExpenseState')); periodExpenses.forEach(exp => { const tr = document.createElement('tr'); tr.className = "hover:bg-stone-50/50 transition border-b border-stone-100"; const isOut = exp.amount < 0; const amtColor = isOut ? 'text-rose-600' : 'text-emerald-600'; const amtPrefix = isOut ? '' : '+'; tr.innerHTML = ` ${formatDate(exp.timestamp)} ${exp.category} ${amtPrefix}$${formatNumber(exp.amount)} [${exp.operator || '系統'}] ${exp.remark}  `; tr.querySelector('.btn-delete-expense').addEventListener('click', (e) => { const docId = e.currentTarget.getAttribute('data-id'); showDeleteConfirm(`確認要刪除此筆
+[${exp.category}] 金額 $${formatNumber(exp.amount)} 的紀錄嗎？`, async () => { try { await deleteDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_expenses', docId)); document.getElementById('btnGenerateReport').click(); } catch(err) { openCustomDialog({ title: "錯誤", message: "刪除失敗: " + err.message, confirmText: "確定", cancelText: false }); } }); }); table.appendChild(tr); }); } document.getElementById('btnSubmitConsultation').addEventListener('click', async () => { if (isProcessing) return; hideElement(document.getElementById('errConsult')); hideElement(document.getElementById('successConsult')); const name = document.getElementById('consultName').value.trim(); let phone = document.getElementById('consultPhone').value.trim().replace(/\D/g, ''); let refPhone = document.getElementById('consultReferrerPhone').value.trim().replace(/\D/g, ''); const gender = document.querySelector('input[name="consultGender"]:checked')?.value; const bYear = document.getElementById('consultYear').value; const bMonth = document.getElementById('consultMonth').value; const bDay = document.getElementById('consultDay').value; const birthday = (bYear && bMonth && bDay) ? `${bYear}-${String(bMonth).padStart(2,'0')}-${String(bDay).padStart(2,'0')}` : ''; const areas = Array.from(document.querySelectorAll('input[name="consultArea"]:checked')).map(cb => cb.value); const isConsentChecked = document.getElementById('consultConsent').checked; const allPrecautionsChecked = Array.from(document.querySelectorAll('input[name="consultPrecautions"]')).every(cb => cb.checked); let errorMsg = ''; let targetEl = null; if (!name) { errorMsg = '請填寫真實姓名'; targetEl = document.getElementById('consultName'); } else if (!phone.startsWith('09') || phone.length !== 10) { errorMsg = '手機號碼格式錯誤'; targetEl = document.getElementById('consultPhone'); } else if (refPhone && (refPhone.length !== 10 || !refPhone.startsWith('09'))) { errorMsg = '推薦人電話必須為10碼09開頭號碼 (若無可不填)'; targetEl = document.getElementById('consultReferrerPhone'); } else if (!bYear || !bMonth || !bDay) { errorMsg = '請選擇生日'; targetEl = document.getElementById('consultYear').parentElement; } else if (areas.length === 0) { errorMsg = '請勾選服務部位'; targetEl = document.getElementById('sectionAreas'); } else if (!allPrecautionsChecked) { errorMsg = '請勾選所有注意事項'; targetEl = document.getElementById('sectionPrecautions'); } else if (!isConsentChecked) { errorMsg = '請同意聲明'; targetEl = document.getElementById('sectionConsent'); } else if (consultPad.isEmpty()) { errorMsg = '請完成簽名'; targetEl = document.getElementById('sectionSignature'); } if (errorMsg) { showError('errConsult', errorMsg); if (targetEl) { targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); targetEl.classList.add('ring-2', 'ring-red-500', 'border-red-500', 'bg-red-50', 'transition', 'duration-300'); setTimeout(() => targetEl.classList.remove('ring-2', 'ring-red-500', 'border-red-500', 'bg-red-50'), 2500); } return; } const targetStore = getConsultStore(); const isMemberExists = members.some(m => m.phone === phone && getMemberStore(m) === targetStore); const signatureBase64 = consultPad.getData(); if (isMemberExists) { openCustomDialog({ title: "貼心提醒", message: `您好！電話號碼 ${phone} 已經註冊過我們的會員系統囉！
 
-            const finalAmt = type === 'outflow' ? -rawAmt : rawAmt;
-
-            setProcessing('btnSubmitExpense', '寫入中...');
-            try {
-                await robustAddDoc('beauty_expenses', {
-                    category: category,
-                    amount: finalAmt,
-                    remark: remark,
-                    operator: loggedInBeautician,
-                    timestamp: new Date().getTime()
-                });
-
-                document.getElementById('expAmount').value = '';
-                document.getElementById('expRemark').value = '';
-                
-                document.getElementById('btnGenerateReport').click();
-            } catch(e) {
-                showError('errExpense', '寫入失敗: ' + e.message);
-            }
-            clearProcessing('btnSubmitExpense');
-        });
-
-        function renderExpensesList() {
-            const table = document.getElementById('expenseListTable');
-            table.innerHTML = '';
-
-            const startDateStr = document.getElementById('reportStartDate').value;
-            const endDateStr = document.getElementById('reportEndDate').value;
-            if (!startDateStr || !endDateStr) return;
-
-            const startTs = new Date(startDateStr + 'T00:00:00').getTime();
-            const endTs = new Date(endDateStr + 'T23:59:59').getTime();
-
-            let selectedOpsForAdmin = [];
-            if (loggedInRole === 'admin') {
-                selectedOpsForAdmin = Array.from(document.querySelectorAll('.admin-op-cb:checked')).map(cb => cb.value.toLowerCase());
-            }
-
-            const periodExpenses = expenses
-                .filter(e => e.timestamp >= startTs && e.timestamp <= endTs)
-                .filter(e => {
-                    if (loggedInRole === 'admin') {
-                        if (selectedOpsForAdmin.length > 0) {
-                            return selectedOpsForAdmin.includes((e.operator || '系統').toLowerCase());
-                        }
-                        return true;
-                    }
-                    return (e.operator || '').toLowerCase() === loggedInBeautician.toLowerCase();
-                })
-                .sort((a,b) => b.timestamp - a.timestamp);
-
-            if (periodExpenses.length === 0) {
-                showElement(document.getElementById('emptyExpenseState'));
-                return;
-            }
-
-            hideElement(document.getElementById('emptyExpenseState'));
-
-            periodExpenses.forEach(exp => {
-                const tr = document.createElement('tr');
-                tr.className = "hover:bg-stone-50/50 transition border-b border-stone-100";
-                
-                const isOut = exp.amount < 0;
-                const amtColor = isOut ? 'text-rose-600' : 'text-emerald-600';
-                const amtPrefix = isOut ? '' : '+';
-
-                tr.innerHTML = `
-                    <td class="p-3 text-stone-500 whitespace-nowrap">${formatDate(exp.timestamp)}</td>
-                    <td class="p-3"><span class="bg-gray-100 text-stone-700 px-2 py-0.5 rounded text-xs font-semibold">${exp.category}</span></td>
-                    <td class="p-3 text-right font-bold ${amtColor}">${amtPrefix}$${formatNumber(exp.amount)}</td>
-                    <td class="p-3 text-xs text-stone-600 max-w-[200px] truncate" title="操作員: ${exp.operator || '系統'} | 備註: ${exp.remark}">[${exp.operator || '系統'}] ${exp.remark}</td>
-                    <td class="p-3 text-center">
-                        <button class="btn-delete-expense text-rose-500 hover:text-rose-700 font-bold" data-id="${exp.id}">
-                            <i class="ph ph-trash text-lg"></i>
-                        </button>
-                    </td>
-                `;
-
-                tr.querySelector('.btn-delete-expense').addEventListener('click', (e) => {
-                    const docId = e.currentTarget.getAttribute('data-id');
-                    showDeleteConfirm(`確認要刪除此筆 <br><span class="font-bold text-stone-700">[${exp.category}]</span> 金額 <span class="font-bold text-rose-600">$${formatNumber(exp.amount)}</span> 的紀錄嗎？`, async () => {
-                        try {
-                            await deleteDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_expenses', docId));
-                            document.getElementById('btnGenerateReport').click();
-                        } catch(err) {
-                            openCustomDialog({ title: "錯誤", message: "刪除失敗: " + err.message, confirmText: "確定", cancelText: false });
-                        }
-                    });
-                });
-
-                table.appendChild(tr);
-            });
-        }
-
-        document.getElementById('btnSubmitConsultation').addEventListener('click', async () => {
-            if (isProcessing) return;
-            
-            hideElement(document.getElementById('errConsult'));
-            hideElement(document.getElementById('successConsult'));
-
-            const name = document.getElementById('consultName').value.trim();
-            let phone = document.getElementById('consultPhone').value.trim();
-            phone = phone.replace(/\D/g, '');
-            
-            let refPhone = document.getElementById('consultReferrerPhone').value.trim().replace(/\D/g, '');
-
-            const gender = document.querySelector('input[name="consultGender"]:checked')?.value;
-            const bYear = document.getElementById('consultYear').value;
-            const bMonth = document.getElementById('consultMonth').value;
-            const bDay = document.getElementById('consultDay').value;
-            const birthday = (bYear && bMonth && bDay) ? `${bYear}-${String(bMonth).padStart(2,'0')}-${String(bDay).padStart(2,'0')}` : '';
-
-            const areas = Array.from(document.querySelectorAll('input[name="consultArea"]:checked')).map(cb => cb.value);
-            const isConsentChecked = document.getElementById('consultConsent').checked;
-            const allPrecautionsChecked = Array.from(document.querySelectorAll('input[name="consultPrecautions"]')).every(cb => cb.checked);
-
-            let errorMsg = '';
-            let targetEl = null;
-
-            if (!name) { errorMsg = '請填寫真實姓名'; targetEl = document.getElementById('consultName'); }
-            else if (!phone.startsWith('09') || phone.length !== 10) { errorMsg = '手機號碼格式錯誤'; targetEl = document.getElementById('consultPhone'); }
-            else if (refPhone && (refPhone.length !== 10 || !refPhone.startsWith('09'))) { errorMsg = '推薦人電話必須為10碼09開頭號碼 (若無可不填)'; targetEl = document.getElementById('consultReferrerPhone'); }
-            else if (!bYear || !bMonth || !bDay) { errorMsg = '請選擇生日'; targetEl = document.getElementById('consultYear').parentElement; }
-            else if (areas.length === 0) { errorMsg = '請勾選服務部位'; targetEl = document.getElementById('sectionAreas'); }
-            else if (!allPrecautionsChecked) { errorMsg = '請勾選所有注意事項'; targetEl = document.getElementById('sectionPrecautions'); }
-            else if (!isConsentChecked) { errorMsg = '請同意聲明'; targetEl = document.getElementById('sectionConsent'); }
-            else if (consultPad.isEmpty()) { errorMsg = '請完成簽名'; targetEl = document.getElementById('sectionSignature'); }
-
-            if (errorMsg) {
-                showError('errConsult', errorMsg);
-                if (targetEl) {
-                    targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    targetEl.classList.add('ring-2', 'ring-red-500', 'border-red-500', 'bg-red-50', 'transition', 'duration-300');
-                    setTimeout(() => targetEl.classList.remove('ring-2', 'ring-red-500', 'border-red-500', 'bg-red-50'), 2500);
-                }
-                return;
-            }
-
-            const isMemberExists = members.some(m => m.phone === phone);
-            const signatureBase64 = consultPad.getData();
-
-            if (isMemberExists) {
-                openCustomDialog({
-                    title: "貼心提醒",
-                    message: `您好！電話號碼 <span class="font-bold text-blue-600">${phone}</span> 已經註冊過我們的會員系統囉！<br><br>系統將直接為您記錄本次諮詢內容，無需重複註冊。`,
-                    confirmText: "了解，繼續諮詢",
-                    cancelText: false,
-                    onConfirm: async () => {
-                        await finalizeConsultation(name, phone, gender, birthday, areas, allPrecautionsChecked, isConsentChecked, signatureBase64, refPhone);
-                    }
-                });
-                return;
-            }
-
-            await finalizeConsultation(name, phone, gender, birthday, areas, allPrecautionsChecked, isConsentChecked, signatureBase64, refPhone);
-        });
-
-        async function finalizeConsultation(name, phone, gender, birthday, areas, allPrecautionsChecked, isConsentChecked, signatureBase64, refPhone) {
-            setProcessing('btnSubmitConsultation', '系統處理中...');
-            try {
-                await robustAddDoc('beauty_consultations', {
-                    name, phone, gender, birthday, areas,
-                    precautionsAgreed: allPrecautionsChecked,
-                    consentStatus: isConsentChecked,
-                    signature: signatureBase64,
-                    referrerPhone: refPhone || '',
-                    timestamp: new Date().getTime(),
-                    createdAt: new Date().toISOString()
-                });
-
-                const existingMem = members.find(m => m.phone === phone);
-                if (!existingMem) {
-                    await robustAddDoc('beauty_members', {
-                        name, phone, birthday, gender,
-                        balance: 0, bonusBalance: 0, points: 0,
-                        referrerPhone: refPhone || '',
-                        referredTotalConsume: 0,
-                        rewardGrantedTotal: 0,
-                        createdAt: new Date().getTime(),
-                        createdBy: 'System_Auto'
-                    });
-                } else if (refPhone && !existingMem.referrerPhone) {
-                    await robustUpdateMember(existingMem.id, { referrerPhone: refPhone });
-                }
-
-                openModal('modalConsultSuccess');
-                
-                document.getElementById('consultName').value = '';
-                document.getElementById('consultPhone').value = '';
-                document.getElementById('consultYear').value = '';
-                document.getElementById('consultMonth').value = '';
-                document.getElementById('consultDay').value = '';
-                document.getElementById('consultReferrerPhone').value = '';
-                document.getElementById('consultConsent').checked = false;
-                document.querySelectorAll('input[name="consultArea"]:checked').forEach(cb => cb.checked = false);
-                document.querySelectorAll('input[name="consultPrecautions"]').forEach(cb => cb.checked = false);
-                
-                const referrerCheckRes = document.getElementById('referrerCheckResult');
-                if (referrerCheckRes) { referrerCheckRes.textContent = ''; referrerCheckRes.className = 'text-xs font-bold px-2 py-0.5 rounded transition'; }
-
-                consultPad.clear();
-
-            } catch (e) {
-                showError('errConsult', '系統發生錯誤，請稍後再試: ' + e.message);
-            } finally {
-                clearProcessing('btnSubmitConsultation');
-            }
-        }
-
-        document.getElementById('btnConfirmConsultSuccess').addEventListener('click', () => {
-            closeModal('modalConsultSuccess');
-            switchView('consultation');
-        });
-
-        document.getElementById('btnOpenOperatorsView').addEventListener('click', () => {
-            resetOperatorForm();
-            openModal('modalOperators');
-        });
-
-        function resetOperatorForm() {
-            document.getElementById('opEditId').value = '';
-            document.getElementById('opUsername').value = '';
-            document.getElementById('opUsername').disabled = false;
-            document.getElementById('opPassword').value = '';
-            document.getElementById('opRole').value = 'beautician';
-            document.getElementById('opRole').disabled = false;
-            document.getElementById('opGroup').value = '';
-            document.getElementById('opCommission').value = '';
-            document.getElementById('operatorFormTitle').innerHTML = `<i class="ph ph-user-plus text-emerald-600"></i> 新增/修改帳號`;
-            hideElement(document.getElementById('errOperator'));
-        }
-
-        document.getElementById('btnResetOpForm').addEventListener('click', (e) => {
-            e.preventDefault();
-            resetOperatorForm();
-        });
-
-        document.getElementById('btnSaveOperator').addEventListener('click', async () => {
-            const editId = document.getElementById('opEditId').value;
-            const username = document.getElementById('opUsername').value.trim();
-            const password = document.getElementById('opPassword').value.trim();
-            const role = document.getElementById('opRole').value;
-            const group = document.getElementById('opGroup').value.trim() || '未分類';
-            const commission = parseFloat(document.getElementById('opCommission').value);
-            
-            hideElement(document.getElementById('errOperator'));
-            
-            if (!username || !password || isNaN(commission)) {
-                showError('errOperator', '所有欄位皆為必填，且抽成比例須為有效數字');
-                return;
-            }
-            if (commission < 0 || commission > 100) {
-                showError('errOperator', '抽成比例須介於 0 至 100 之間');
-                return;
-            }
-            
-            try {
-                if (editId) {
-                    const opRef = doc(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_operators', editId);
-                    const updateData = { password: password, commission: commission, group: group };
-                    
-                    if (username.toLowerCase() !== 'jerry') {
-                        updateData.username = username;
-                        updateData.role = role;
-                    }
-                    await updateDoc(opRef, updateData);
-                } else {
-                    const exist = operators.find(o => o.username.toLowerCase() === username.toLowerCase());
-                    if (exist) {
-                        showError('errOperator', '此帳號名稱已存在，若被隱藏可能是舊資料被停用');
-                        return;
-                    }
-                    
-                    const opRef = collection(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_operators');
-                    await addDoc(opRef, {
-                        username: username,
-                        password: password,
-                        role: role,
-                        group: group,
-                        commission: commission,
-                        status: 'active'
-                    });
-                }
-                resetOperatorForm();
-            } catch (err) {
-                showError('errOperator', '儲存失敗: ' + err.message);
-            }
-        });
-
-        function renderOperatorsList() {
-            const tbody = document.getElementById('operatorsTableBody');
-            if (!tbody) return;
-            tbody.innerHTML = '';
-            
-            const uniqueOperators = [];
-            operators.forEach(op => {
-                const existIdx = uniqueOperators.findIndex(u => (u.username||'').toLowerCase() === (op.username||'').toLowerCase());
-                if (existIdx === -1) {
-                    uniqueOperators.push(op);
-                } else {
-                    if (uniqueOperators[existIdx].status === 'disabled' && op.status === 'active') {
-                        uniqueOperators[existIdx] = op;
-                    }
-                }
-            });
-            
-            uniqueOperators.forEach(op => {
-                const tr = document.createElement('tr');
-                tr.className = "hover:bg-stone-50 transition border-b border-stone-100";
-                
-                const roleMap = {
-                    admin: "最高管理者",
-                    owner: "老闆",
-                    beautician: "美容師"
-                };
-                const roleName = roleMap[op.role] || op.role;
-                const statusColor = op.status === 'active' ? 'text-emerald-600 bg-emerald-50' : 'text-stone-400 bg-stone-100';
-                const statusText = op.status === 'active' ? '啟用中' : '已停用';
-                
-                const isJerry = op.username.toLowerCase() === 'jerry';
-                const displayGroup = op.group || '未分類';
-                
-                tr.innerHTML = `
-                    <td class="p-3 font-semibold text-stone-800">${op.username}</td>
-                    <td class="p-3 text-stone-600 text-xs"><span class="bg-stone-200 px-1.5 py-0.5 rounded">${displayGroup}</span></td>
-                    <td class="p-3"><span class="bg-gray-100 text-stone-700 px-2 py-0.5 rounded text-xs font-semibold">${roleName}</span></td>
-                    <td class="p-3 text-center font-bold text-stone-700">${op.commission}%</td>
-                    <td class="p-3 text-center">
-                        <span class="px-2 py-0.5 rounded-full text-xs font-medium ${statusColor}">${statusText}</span>
-                    </td>
-                    <td class="p-3 text-center space-x-1 whitespace-nowrap">
-                        <button class="btn-edit-op px-2 py-1 bg-stone-100 hover:bg-stone-200 rounded text-xs font-semibold text-stone-700" data-id="${op.id}">修改</button>
-                        ${isJerry ? '' : `
-                            <button class="btn-toggle-op px-2 py-1 ${op.status === 'active' ? 'bg-red-50 hover:bg-red-100 text-red-600' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-600'} rounded text-xs font-semibold" data-id="${op.id}" data-status="${op.status}">
-                                ${op.status === 'active' ? '停用' : '啟用'}
-                            </button>
-                        `}
-                    </td>
-                `;
-                
-                tr.querySelector('.btn-edit-op').addEventListener('click', () => {
-                    document.getElementById('opEditId').value = op.id;
-                    document.getElementById('opUsername').value = op.username;
-                    
-                    if (isJerry) {
-                        document.getElementById('opUsername').disabled = true;
-                        document.getElementById('opRole').disabled = true;
-                    } else {
-                        document.getElementById('opUsername').disabled = false;
-                        document.getElementById('opRole').disabled = false;
-                    }
-                    
-                    document.getElementById('opPassword').value = op.password;
-                    document.getElementById('opRole').value = op.role;
-                    document.getElementById('opGroup').value = op.group || '未分類';
-                    document.getElementById('opCommission').value = op.commission;
-                    document.getElementById('operatorFormTitle').innerHTML = `<i class="ph ph-pencil-simple text-amber-600"></i> 修改帳號: ${op.username}`;
-                    
-                    const formContainer = document.getElementById('operatorFormContainer');
-                    formContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    
-                    formContainer.classList.remove('highlight-flash');
-                    void formContainer.offsetWidth;
-                    formContainer.classList.add('highlight-flash');
-                });
-                
-                if (!isJerry) {
-                    tr.querySelector('.btn-toggle-op').addEventListener('click', async (e) => {
-                        const id = e.currentTarget.getAttribute('data-id');
-                        const currentStatus = e.currentTarget.getAttribute('data-status');
-                        const nextStatus = currentStatus === 'active' ? 'disabled' : 'active';
-                        
-                        try {
-                            const opRef = doc(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_operators', id);
-                            await updateDoc(opRef, { status: nextStatus });
-                        } catch (err) {
-                            openCustomDialog({ title: "錯誤", message: "更新失敗: " + err.message, confirmText: "確定", cancelText: false });
-                        }
-                    });
-                }
-                
-                tbody.appendChild(tr);
-            });
-        }
-
-        document.getElementById('btnOpenImportExcel').addEventListener('click', () => {
-            document.getElementById('excelFileInput').value = '';
-            document.getElementById('excelFileName').textContent = '點擊此處選擇檔案，或將檔案拖曳至此';
-            hideElement(document.getElementById('errImportExcel'));
-            openModal('modalImportExcel');
-        });
-
-        document.getElementById('excelFileInput').addEventListener('change', (e) => {
-            const fileNameLabel = document.getElementById('excelFileName');
-            if (e.target.files.length > 0) {
-                fileNameLabel.textContent = e.target.files[0].name;
-                fileNameLabel.classList.add('text-emerald-600', 'font-bold');
-            } else {
-                fileNameLabel.textContent = '點擊此處選擇檔案，或將檔案拖曳至此';
-                fileNameLabel.classList.remove('text-emerald-600', 'font-bold');
-            }
-        });
-
-        document.getElementById('btnSubmitImportExcel').addEventListener('click', async () => {
-            const fileInput = document.getElementById('excelFileInput');
-            if (!fileInput.files || fileInput.files.length === 0) {
-                return showError('errImportExcel', '請先選擇您的 Excel 檔案 (.xlsx 或 .csv)');
-            }
-
-            const file = fileInput.files[0];
-            setProcessing('btnSubmitImportExcel', '分析與寫入雲端中...');
-            hideElement(document.getElementById('errImportExcel'));
-
-            const reader = new FileReader();
-            reader.onload = async (e) => {
-                try {
-                    const data = new Uint8Array(e.target.result);
-                    const workbook = XLSX.read(data, { type: 'array' });
-                    const firstSheetName = workbook.SheetNames[0];
-                    const worksheet = workbook.Sheets[firstSheetName];
-                    const json = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
-
-                    if (json.length === 0) throw new Error("您上傳的表格為空或無法解析");
-
-                    let successCount = 0;
-                    let skipCount = 0;
-
-                    for (const row of json) {
-                        const name = row['姓名'] || row['Name'] || row['name'] || '';
-                        const phoneRaw = row['電話'] || row['Phone'] || row['手機'] || row['phone'] || '';
-                        
-                        let phoneStr = String(phoneRaw).trim();
-                        if (phoneStr && phoneStr.length === 9 && !phoneStr.startsWith('0')) {
-                            phoneStr = '0' + phoneStr;
-                        }
-
-                        if (!name || !phoneStr) {
-                            skipCount++;
-                            continue; 
-                        }
-
-                        const exist = members.find(m => m.phone === phoneStr);
-                        if (!exist) {
-                            await robustAddDoc('beauty_members', {
-                                name: String(name),
-                                phone: phoneStr,
-                                birthday: row['生日'] ? String(row['生日']) : '',
-                                area: row['居住地區'] || row['地區'] || '',
-                                balance: parseFloat(row['本金餘額'] || row['儲值本金'] || 0) || 0,
-                                bonusBalance: parseFloat(row['贈送金餘額'] || row['贈送金'] || 0) || 0,
-                                points: parseInt(row['滿額點數'] || row['點數'] || 0) || 0,
-                                brighteningSessions: parseInt(row['暗沉拜拜'] || row['暗沉拜拜堂數'] || 0) || 0,
-                                referrerPhone: row['推薦人電話'] || row['推薦人'] || '',
-                                referredTotalConsume: 0,
-                                rewardGrantedTotal: 0,
-                                createdAt: new Date().getTime(),
-                                createdBy: loggedInBeautician || 'Excel Batch Import'
-                            });
-                            successCount++;
-                        } else {
-                            skipCount++; 
-                        }
-                    }
-
-                    closeModal('modalImportExcel');
-                    openCustomDialog({
-                        title: "雲端匯入完成",
-                        message: `✅ 成功建立：${successCount} 筆<br>跳過重複或無效：${skipCount} 筆`,
-                        confirmText: "確定",
-                        cancelText: false
-                    });
-                    fileInput.value = '';
-
-                } catch (err) {
-                    showError('errImportExcel', '解析失敗: ' + err.message);
-                }
-                clearProcessing('btnSubmitImportExcel');
-            };
-            
-            reader.onerror = () => {
-                showError('errImportExcel', '檔案讀取發生錯誤，請檢查檔案格式');
-                clearProcessing('btnSubmitImportExcel');
-            };
-
-            reader.readAsArrayBuffer(file);
-        });
-
-        document.getElementById('btnOpenTransaction').addEventListener('click', () => {
-            document.getElementById('txConsumeTotal').value = '';
-            document.getElementById('txAmount').value = '';
-            document.getElementById('txBonus').value = '';
-            document.getElementById('txPoints').value = '0';
-            document.getElementById('txBrighteningAdd').value = '';
-            document.getElementById('txBrighteningUse').value = '';
-            document.getElementById('txShortfallPaid').value = '';
-            document.getElementById('txRemark').value = '';
-            document.getElementById('txCustomDate').value = '';
-            document.getElementById('chkNoConsumeOnlyDeposit').checked = false;
-            document.getElementById('chkUseQRSign').checked = true;
-            document.querySelectorAll('input[name="txServiceArea"]').forEach(cb => cb.checked = false);
-            
-            if (selectedMember) {
-                const currentSessions = selectedMember.brighteningSessions || 0;
-                document.getElementById('lblCurrentBrightening').textContent = currentSessions;
-                document.getElementById('lblAfterBrightening').textContent = currentSessions;
-                document.getElementById('lblAfterBrightening').className = 'font-bold text-cyan-700 text-sm';
-            }
-
-            calcUnifiedPreview();
-            updateSignatureVisibility();
-            openModal('modalTransaction');
-            setTimeout(initSignaturePad, 100);
-        });
-
-        const initAuth = async () => {
-            try {
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    try {
-                        await signInWithCustomToken(auth, __initial_auth_token);
-                    } catch (customError) {
-                        console.warn("自訂 Token 驗證失敗，切換為匿名登入:", customError);
-                        await signInAnonymously(auth);
-                    }
-                } else {
-                    await signInAnonymously(auth);
-                }
-            } catch (error) {
-                console.error("Auth error:", error);
-                hideElement(document.getElementById('loadingScreen'));
-                showElement(document.getElementById('appContent'));
-                openCustomDialog({ title: "連線異常", message: "系統連線異常，請確認網路環境後重新整理頁面。", confirmText: "確定", cancelText: false });
-            }
-        };
-
-        onAuthStateChanged(auth, (user) => {
-            hideElement(document.getElementById('loadingScreen'));
-            
-            // 若網址帶有 ?qr_sign=xxx 代表客人透過手機掃描一次性 QR Code 進入電子簽名頁
-            if (qrSignSessionId) {
-                if (user) {
-                    currentUser = user;
-                    initClientRemoteSignFlow(qrSignSessionId);
-                }
-                return;
-            }
-
-            showElement(document.getElementById('appContent'));
-            
-            if (user) {
-                currentUser = user;
-                fetchData();
-                updateRBACUI(); 
-                switchView('consultation'); 
-            } else {
-                updateRBACUI();
-                switchView('consultation');
-            }
-        });
-
-        initAuth();
-
-        DOM.btnBack.addEventListener('click', () => switchView('list'));
-        DOM.btnOpenConsultationView.addEventListener('click', () => switchView('consultation'));
-        DOM.btnOpenReport.addEventListener('click', () => switchView('report'));
-        DOM.btnAddMemberView.addEventListener('click', () => {
-            document.getElementById('newMemName').value = '';
-            document.getElementById('newMemPhone').value = '';
-            document.getElementById('newMemBirthday').value = '';
-            document.getElementById('newMemArea').value = '';
-            openModal('modalAddMember');
-        });
-
-        document.getElementById('btnOpenAdjust').addEventListener('click', () => {
-            document.getElementById('adminPin').value = '';
-            openModal('modalAdjustAuth');
-        });
-
-        document.getElementById('btnConvertPoints').addEventListener('click', () => openModal('modalConvert'));
-        document.getElementById('btnTabCommission').addEventListener('click', () => switchReportTab('commission'));
-        document.getElementById('btnTabExpenses').addEventListener('click', () => switchReportTab('expenses'));
-
-        DOM.searchInput.addEventListener('input', renderMembers);
-
-        document.addEventListener('keydown', (e) => {
-            const openModalEl = Array.from(document.querySelectorAll('[id^="modal"]')).find(el => !el.classList.contains('hidden'));
-            
-            if (e.key === 'Escape') {
-                if (openModalEl) {
-                    if (openModalEl.id === 'modalLogin') {
-                        document.getElementById('btnCancelLogin').click();
-                    } else if (openModalEl.id !== 'modalQRSign') {
-                        closeModal(openModalEl.id);
-                    }
-                }
-            } else if (e.key === 'Enter') {
-                if (openModalEl) {
-                    if (document.activeElement.tagName.toLowerCase() === 'textarea') return;
-                    e.preventDefault(); 
-                    
-                    if (openModalEl.id === 'modalPointsConfirm') document.getElementById('btnConfirmPointsProceed').click();
-                    else if (openModalEl.id === 'modalLogin') document.getElementById('btnSubmitLogin').click();
-                    else if (openModalEl.id === 'modalAddMember') document.getElementById('btnSubmitAddMember').click();
-                    else if (openModalEl.id === 'modalAdjustAuth') document.getElementById('btnVerifyPin').click();
-                    else if (openModalEl.id === 'modalAdjustForm') document.getElementById('btnSubmitAdjust').click();
-                    else if (openModalEl.id === 'modalConvert') document.getElementById('btnSubmitConvert').click();
-                    else if (openModalEl.id === 'modalTransaction') document.getElementById('btnSubmitTx').click();
-                    else if (openModalEl.id === 'modalConsultSuccess') document.getElementById('btnConfirmConsultSuccess').click();
-                    else if (openModalEl.id === 'modalEditTx') document.getElementById('btnSaveEditTx').click();
-                    else if (openModalEl.id === 'modalOperators') document.getElementById('btnSaveOperator').click();
-                    else if (openModalEl.id === 'modalConfirmDelete') document.getElementById('btnConfirmDelete').click();
-                    else if (openModalEl.id === 'modalCustomDialog') document.getElementById('btnCustomDialogConfirm').click();
-                }
-            }
-        });
-
-    </script>
-</body>
-</html>
+系統將直接為您記錄本次諮詢內容，無需重複註冊。`, confirmText: "了解，繼續諮詢", cancelText: false, onConfirm: async () => { await finalizeConsultation(name, phone, gender, birthday, areas, allPrecautionsChecked, isConsentChecked, signatureBase64, refPhone, targetStore); } }); return; } await finalizeConsultation(name, phone, gender, birthday, areas, allPrecautionsChecked, isConsentChecked, signatureBase64, refPhone, targetStore); }); async function finalizeConsultation(name, phone, gender, birthday, areas, allPrecautionsChecked, isConsentChecked, signatureBase64, refPhone, targetStore) { setProcessing('btnSubmitConsultation', '系統處理中...'); try { const resolvedStore = targetStore || getConsultStore(); await robustAddDoc('beauty_consultations', { name, phone, gender, birthday, areas, store: resolvedStore, precautionsAgreed: allPrecautionsChecked, consentStatus: isConsentChecked, signature: signatureBase64, referrerPhone: refPhone || '', timestamp: new Date().getTime(), createdAt: new Date().toISOString() }); const existingMem = members.find(m => m.phone === phone && getMemberStore(m) === resolvedStore); if (!existingMem) { await robustAddDoc('beauty_members', { name, phone, birthday, gender, store: resolvedStore, balance: 0, bonusBalance: 0, points: 0, brighteningSessions: 0, referrerPhone: refPhone || '', referredTotalConsume: 0, rewardGrantedTotal: 0, createdAt: new Date().getTime(), createdBy: loggedInBeautician || 'System_Auto' }); } else if (refPhone && !existingMem.referrerPhone) { await robustUpdateMember(existingMem.id, { referrerPhone: refPhone }); } openModal('modalConsultSuccess'); document.getElementById('consultName').value = ''; document.getElementById('consultPhone').value = ''; document.getElementById('consultYear').value = ''; document.getElementById('consultMonth').value = ''; document.getElementById('consultDay').value = ''; document.getElementById('consultReferrerPhone').value = ''; document.getElementById('consultConsent').checked = false; document.querySelectorAll('input[name="consultArea"]:checked').forEach(cb => cb.checked = false); document.querySelectorAll('input[name="consultPrecautions"]').forEach(cb => cb.checked = false); const referrerCheckRes = document.getElementById('referrerCheckResult'); if (referrerCheckRes) { referrerCheckRes.textContent = ''; referrerCheckRes.className = 'text-xs font-bold px-2 py-0.5 rounded transition'; } consultPad.clear(); } catch (e) { showError('errConsult', '系統發生錯誤，請稍後再試: ' + e.message); } finally { clearProcessing('btnSubmitConsultation'); } } document.getElementById('btnConfirmConsultSuccess').addEventListener('click', () => { closeModal('modalConsultSuccess'); switchView('consultation'); }); document.getElementById('btnOpenOperatorsView').addEventListener('click', () => { resetOperatorForm(); refreshStoreDropdowns(); openModal('modalOperators'); }); function resetOperatorForm() { document.getElementById('opEditId').value = ''; document.getElementById('opUsername').value = ''; document.getElementById('opUsername').disabled = false; document.getElementById('opPassword').value = ''; document.getElementById('opRole').value = 'beautician'; document.getElementById('opRole').disabled = false; document.getElementById('opGroup').value = ''; document.getElementById('opCommission').value = ''; document.getElementById('operatorFormTitle').innerHTML = ` 新增/修改帳號`; hideElement(document.getElementById('errOperator')); } document.getElementById('btnResetOpForm').addEventListener('click', (e) => { e.preventDefault(); resetOperatorForm(); }); document.getElementById('btnSaveOperator').addEventListener('click', async () => { const editId = document.getElementById('opEditId').value; const username = document.getElementById('opUsername').value.trim(); const password = document.getElementById('opPassword').value.trim(); const role = document.getElementById('opRole').value; const group = document.getElementById('opGroup').value.trim() || DEFAULT_STORE; const commission = parseFloat(document.getElementById('opCommission').value); hideElement(document.getElementById('errOperator')); if (!username || !password || isNaN(commission)) { showError('errOperator', '所有欄位皆為必填，且抽成比例須為有效數字'); return; } if (commission < 0 || commission > 100) { showError('errOperator', '抽成比例須介於 0 至 100 之間'); return; } try { if (editId) { const opRef = doc(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_operators', editId); const updateData = { password: password, commission: commission, group: group }; if (username.toLowerCase() !== 'jerry') { updateData.username = username; updateData.role = role; } await updateDoc(opRef, updateData); } else { const exist = operators.find(o => (o.username || '').toLowerCase() === username.toLowerCase()); if (exist) { showError('errOperator', '此帳號名稱已存在，若被隱藏可能是舊資料被停用'); return; } await addDoc(collection(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_operators'), { username: username, password: password, role: role, group: group, commission: commission, status: 'active' }); } resetOperatorForm(); } catch (err) { showError('errOperator', '儲存失敗: ' + err.message); } }); function renderOperatorsList() { const tbody = document.getElementById('operatorsTableBody'); if (!tbody) return; tbody.innerHTML = ''; const uniqueOperators = []; operators.forEach(op => { const existIdx = uniqueOperators.findIndex(u => (u.username || '').toLowerCase() === (op.username || '').toLowerCase()); if (existIdx === -1) { uniqueOperators.push(op); } else if (uniqueOperators[existIdx].status === 'disabled' && op.status === 'active') { uniqueOperators[existIdx] = op; } }); uniqueOperators.forEach(op => { const tr = document.createElement('tr'); tr.className = "hover:bg-stone-50 transition border-b border-stone-100"; const roleMap = { admin: "最高管理者", owner: "老闆", beautician: "美容師" }; const roleName = roleMap[op.role] || op.role; const statusColor = op.status === 'active' ? 'text-emerald-600 bg-emerald-50' : 'text-stone-400 bg-stone-100'; const statusText = op.status === 'active' ? '啟用中' : '已停用'; const isJerry = (op.username || '').toLowerCase() === 'jerry'; const displayGroup = (op.group && op.group.trim()) ? op.group.trim() : DEFAULT_STORE; tr.innerHTML = ` ${op.username} ${displayGroup} ${roleName} ${op.commission}% ${statusText} 修改 ${isJerry ? '' : ` ${op.status === 'active' ? '停用' : '啟用'} `} `; tr.querySelector('.btn-edit-op').addEventListener('click', () => { document.getElementById('opEditId').value = op.id; document.getElementById('opUsername').value = op.username; document.getElementById('opUsername').disabled = isJerry; document.getElementById('opRole').disabled = isJerry; document.getElementById('opPassword').value = op.password; document.getElementById('opRole').value = op.role; document.getElementById('opGroup').value = displayGroup; document.getElementById('opCommission').value = op.commission; document.getElementById('operatorFormTitle').innerHTML = ` 修改帳號: ${op.username}`; const formContainer = document.getElementById('operatorFormContainer'); formContainer.scrollIntoView({ behavior: 'smooth', block: 'center' }); formContainer.classList.remove('highlight-flash'); void formContainer.offsetWidth; formContainer.classList.add('highlight-flash'); }); if (!isJerry) { tr.querySelector('.btn-toggle-op').addEventListener('click', async (e) => { const id = e.currentTarget.getAttribute('data-id'); const currentStatus = e.currentTarget.getAttribute('data-status'); const nextStatus = currentStatus === 'active' ? 'disabled' : 'active'; try { await updateDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_operators', id), { status: nextStatus }); } catch (err) { openCustomDialog({ title: "錯誤", message: "更新失敗: " + err.message, confirmText: "確定", cancelText: false }); } }); } tbody.appendChild(tr); }); } document.getElementById('btnOpenImportExcel').addEventListener('click', () => { document.getElementById('excelFileInput').value = ''; document.getElementById('excelFileName').textContent = '點擊此處選擇檔案，或將檔案拖曳至此'; hideElement(document.getElementById('errImportExcel')); refreshStoreDropdowns(); openModal('modalImportExcel'); }); document.getElementById('excelFileInput').addEventListener('change', (e) => { const fileNameLabel = document.getElementById('excelFileName'); if (e.target.files.length > 0) { fileNameLabel.textContent = e.target.files[0].name; fileNameLabel.classList.add('text-emerald-600', 'font-bold'); } else { fileNameLabel.textContent = '點擊此處選擇檔案，或將檔案拖曳至此'; fileNameLabel.classList.remove('text-emerald-600', 'font-bold'); } }); document.getElementById('btnSubmitImportExcel').addEventListener('click', async () => { const fileInput = document.getElementById('excelFileInput'); if (!fileInput.files || fileInput.files.length === 0) { return showError('errImportExcel', '請先選擇您的 Excel 檔案 (.xlsx 或 .csv)'); } const defaultImportStore = document.getElementById('importDefaultStore').value || DEFAULT_STORE; const file = fileInput.files[0]; setProcessing('btnSubmitImportExcel', '分析與寫入雲端中...'); hideElement(document.getElementById('errImportExcel')); const reader = new FileReader(); reader.onload = async (e) => { try { const data = new Uint8Array(e.target.result); const workbook = XLSX.read(data, { type: 'array' }); const firstSheetName = workbook.SheetNames[0]; const worksheet = workbook.Sheets[firstSheetName]; const json = XLSX.utils.sheet_to_json(worksheet, { defval: "" }); if (json.length === 0) throw new Error("您上傳的表格為空或無法解析"); let successCount = 0; let skipCount = 0; for (const row of json) { const name = row['姓名'] || row['Name'] || row['name'] || ''; const phoneRaw = row['電話'] || row['Phone'] || row['手機'] || row['phone'] || ''; const rowStoreRaw = row['店別'] || row['分店'] || row['Store'] || row['store'] || ''; const targetStore = String(rowStoreRaw).trim() || defaultImportStore; let phoneStr = String(phoneRaw).trim().replace(/\D/g, ''); if (phoneStr && phoneStr.length === 9 && !phoneStr.startsWith('0')) { phoneStr = '0' + phoneStr; } if (!name || !phoneStr) { skipCount++; continue; } const exist = members.find(m => m.phone === phoneStr && getMemberStore(m) === targetStore); if (!exist) { await robustAddDoc('beauty_members', { name: String(name).trim(), phone: phoneStr, store: targetStore, birthday: row['生日'] ? String(row['生日']) : '', area: row['居住地區'] || row['地區'] || '', balance: parseFloat(row['本金餘額'] || row['儲值本金'] || 0) || 0, bonusBalance: parseFloat(row['贈送金餘額'] || row['贈送金'] || 0) || 0, points: parseInt(row['滿額點數'] || row['點數'] || 0) || 0, brighteningSessions: parseInt(row['暗沉拜拜'] || row['暗沉拜拜堂數'] || 0) || 0, referrerPhone: String(row['推薦人電話'] || row['推薦人'] || '').replace(/\D/g, ''), referredTotalConsume: 0, rewardGrantedTotal: 0, createdAt: new Date().getTime(), createdBy: loggedInBeautician || 'Excel Batch Import' }); successCount++; } else { skipCount++; } } closeModal('modalImportExcel'); openCustomDialog({ title: "雲端匯入完成", message: `✅ 成功建立：${successCount} 筆
+跳過重複或無效：${skipCount} 筆`, confirmText: "確定", cancelText: false }); fileInput.value = ''; } catch (err) { showError('errImportExcel', '解析失敗: ' + err.message); } clearProcessing('btnSubmitImportExcel'); }; reader.onerror = () => { showError('errImportExcel', '檔案讀取發生錯誤，請檢查檔案格式'); clearProcessing('btnSubmitImportExcel'); }; reader.readAsArrayBuffer(file); }); document.getElementById('btnOpenTransaction').addEventListener('click', () => { document.getElementById('txConsumeTotal').value = ''; document.getElementById('txAmount').value = ''; document.getElementById('txBonus').value = ''; document.getElementById('txPoints').value = '0'; document.getElementById('txBrighteningAdd').value = ''; document.getElementById('txBrighteningUse').value = ''; document.getElementById('txShortfallPaid').value = ''; document.getElementById('txRemark').value = ''; document.getElementById('txCustomDate').value = ''; document.getElementById('chkNoConsumeOnlyDeposit').checked = false; document.getElementById('chkUseQRSign').checked = true; document.querySelectorAll('input[name="txServiceArea"]').forEach(cb => cb.checked = false); if (selectedMember) { const currentSessions = selectedMember.brighteningSessions || 0; document.getElementById('lblCurrentBrightening').textContent = currentSessions; document.getElementById('lblAfterBrightening').textContent = currentSessions; document.getElementById('lblAfterBrightening').className = 'font-bold text-cyan-700 text-sm'; } calcUnifiedPreview(); updateSignatureVisibility(); openModal('modalTransaction'); setTimeout(initSignaturePad, 100); }); const initAuth = async () => { try { if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) { try { await signInWithCustomToken(auth, __initial_auth_token); } catch (customError) { console.warn("自訂 Token 驗證失敗，切換為匿名登入:", customError); await signInAnonymously(auth); } } else { await signInAnonymously(auth); } } catch (error) { console.error("Auth error:", error); hideElement(document.getElementById('loadingScreen')); showElement(document.getElementById('appContent')); openCustomDialog({ title: "連線異常", message: "系統連線異常，請確認網路環境後重新整理頁面。", confirmText: "確定", cancelText: false }); } }; onAuthStateChanged(auth, (user) => { hideElement(document.getElementById('loadingScreen')); if (qrSignSessionId) { if (user) { currentUser = user; initClientRemoteSignFlow(qrSignSessionId); } return; } showElement(document.getElementById('appContent')); if (user) { currentUser = user; fetchData(); updateRBACUI(); switchView('consultation'); } else { updateRBACUI(); switchView('consultation'); } }); initAuth(); DOM.btnBack.addEventListener('click', () => switchView('list')); DOM.btnOpenConsultationView.addEventListener('click', () => switchView('consultation')); DOM.btnOpenReport.addEventListener('click', () => switchView('report')); DOM.btnAddMemberView.addEventListener('click', () => { document.getElementById('newMemName').value = ''; document.getElementById('newMemPhone').value = ''; document.getElementById('newMemBirthday').value = ''; document.getElementById('newMemArea').value = ''; refreshStoreDropdowns(); openModal('modalAddMember'); }); document.getElementById('btnOpenAdjust').addEventListener('click', () => { document.getElementById('adminPin').value = ''; openModal('modalAdjustAuth'); }); document.getElementById('btnConvertPoints').addEventListener('click', () => openModal('modalConvert')); document.getElementById('btnTabCommission').addEventListener('click', () => switchReportTab('commission')); document.getElementById('btnTabExpenses').addEventListener('click', () => switchReportTab('expenses')); DOM.searchInput.addEventListener('input', renderMembers); document.addEventListener('keydown', (e) => { const openModalEl = Array.from(document.querySelectorAll('[id^="modal"]')).find(el => !el.classList.contains('hidden')); if (e.key === 'Escape') { if (openModalEl) { if (openModalEl.id === 'modalLogin') { document.getElementById('btnCancelLogin').click(); } else if (openModalEl.id !== 'modalQRSign') { closeModal(openModalEl.id); } } } else if (e.key === 'Enter') { if (openModalEl) { if (document.activeElement.tagName.toLowerCase() === 'textarea') return; e.preventDefault(); if (openModalEl.id === 'modalPointsConfirm') document.getElementById('btnConfirmPointsProceed').click(); else if (openModalEl.id === 'modalLogin') document.getElementById('btnSubmitLogin').click(); else if (openModalEl.id === 'modalAddMember') document.getElementById('btnSubmitAddMember').click(); else if (openModalEl.id === 'modalAdjustAuth') document.getElementById('btnVerifyPin').click(); else if (openModalEl.id === 'modalAdjustForm') document.getElementById('btnSubmitAdjust').click(); else if (openModalEl.id === 'modalConvert') document.getElementById('btnSubmitConvert').click(); else if (openModalEl.id === 'modalTransaction') document.getElementById('btnSubmitTx').click(); else if (openModalEl.id === 'modalConsultSuccess') document.getElementById('btnConfirmConsultSuccess').click(); else if (openModalEl.id === 'modalEditTx') document.getElementById('btnSaveEditTx').click(); else if (openModalEl.id === 'modalOperators') document.getElementById('btnSaveOperator').click(); else if (openModalEl.id === 'modalConfirmDelete') document.getElementById('btnConfirmDelete').click(); else if (openModalEl.id === 'modalCustomDialog') document.getElementById('btnCustomDialogConfirm').click(); } } });
