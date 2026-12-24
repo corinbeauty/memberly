@@ -1401,7 +1401,7 @@
                 if (validOp) {
                     const opStoreCode = normalizeGroupToStore(validOp.group);
                     if (validOp.role !== 'admin' && opStoreCode !== STORE_ID) {
-                        return showError('errLogin', '此帳號不屬於目前分店網址，請確認登入網址是否正確');
+                        return showError('errLogin', '密碼錯誤，如有問題請洽管理員');
                     }
                     loggedInBeautician = validOp.username;
                     loggedInRole = validOp.role;
