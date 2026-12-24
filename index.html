@@ -1091,20 +1091,6 @@
             return doc(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_stores', sid, colName, docId);
         }
 
-        function getStoreColRef(colName) {
-            if (STORE_ID === 'default') {
-                return collection(db, 'artifacts', APP_ID, 'public', 'data', colName);
-            }
-            return collection(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_stores', STORE_ID, colName);
-        }
-
-        function getStoreDocRef(colName, docId) {
-            if (STORE_ID === 'default') {
-                return doc(db, 'artifacts', APP_ID, 'public', 'data', colName, docId);
-            }
-            return doc(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_stores', STORE_ID, colName, docId);
-        }
-
         function getOperatorsColRef() {
             return collection(db, 'artifacts', APP_ID, 'public', 'data', 'beauty_operators');
         }
